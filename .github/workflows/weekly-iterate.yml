@@ -17,7 +17,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       SITE_URL: ${{ vars.SITE_URL || 'https://vin958.github.io' }}
-      ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT }}
+      ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT || 'ca-pub-9904455574871581' }}
       ADSENSE_SLOT: ${{ vars.ADSENSE_SLOT }}
       CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
       INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY || 'a3f9c2d84b7e4f10a6c5d9e2b7f81346' }}
