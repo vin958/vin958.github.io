@@ -1,0 +1,22 @@
+name: permcheck
+on:
+  push:
+    paths:
+      - ".github/workflows/permcheck.yml"
+permissions:
+  contents: write
+jobs:
+  try-push:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git config user.name "tuxiaohe-bot"
+          git config user.email "tuxiaohe-bot@users.noreply.github.com"
+          echo ok > permcheck.txt
+          git add permcheck.txt
+          git commit -m "chore: permcheck temp file"
+          git push
+          git rm -q permcheck.txt
+          git commit -m "chore: permcheck cleanup"
+          git push
