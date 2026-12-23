@@ -21,7 +21,7 @@ jobs:
       ADSENSE_SLOT: ${{ vars.ADSENSE_SLOT }}
       CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
       INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY || 'a3f9c2d84b7e4f10a6c5d9e2b7f81346' }}
-      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL || '24705064@qq.com' }}
       BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
     steps:
       - name: 拉取代码

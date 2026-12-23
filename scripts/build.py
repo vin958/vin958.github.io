@@ -43,7 +43,7 @@ CF_BEACON_TOKEN = os.environ.get("CF_BEACON_TOKEN", "").strip()
 INDEXNOW_KEY = os.environ.get("INDEXNOW_KEY", "").strip()
 GOOGLE_VERIFY = os.environ.get("GOOGLE_SITE_VERIFICATION", "").strip()
 BAIDU_VERIFY = os.environ.get("BAIDU_SITE_VERIFICATION", "").strip()
-CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "hello@example.com").strip()
+CONTACT_EMAIL = (os.environ.get("CONTACT_EMAIL") or "24705064@qq.com").strip()
 
 TAGLINE = "免费在线图片工具，图片不上传"
 
