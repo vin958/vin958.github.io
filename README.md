@@ -69,7 +69,7 @@ git add -A && git commit -m "update" && git push      # 推送后 1 分钟内 Pa
 | --- | --- |
 | `SITE_URL` | 站点地址，如 `https://img.example.com`（不带结尾 `/`；不填用默认的 `https://vin958.github.io`） |
 | `CONTACT_EMAIL` | 页脚与隐私页显示的联系邮箱（默认已设为 `24705064@qq.com`，想换邮箱可在变量里覆盖） |
-| `ADSENSE_CLIENT` | 有了之后填，如 `ca-pub-1234567890123456` |
+| `ADSENSE_CLIENT` | AdSense 发布商 ID，已默认填入 `ca-pub-9904455574871581`（想换可在变量里覆盖） |
 | `ADSENSE_SLOT` | 手动广告位 ID（不填就只走 AdSense 自动广告） |
 | `CF_BEACON_TOKEN` | Cloudflare Web Analytics 的 token（统计用，可选） |
 | `INDEXNOW_KEY` | 32 位十六进制随机串（已有默认值，可自行更换：`openssl rand -hex 16`） |
@@ -86,7 +86,7 @@ git add -A && git commit -m "update" && git push      # 推送后 1 分钟内 Pa
 
 **Google AdSense（个人站最现实的路径）**
 
-1. 站点已上线、已有 37 页内容、隐私页/关于页齐全，可以直接申请；
+1. 站点已上线、已有 37 页内容、隐私页/关于页/联系邮箱齐全，且全站 `<head>` 已注入 AdSense 验证脚本、`ads.txt` 已生成，可直接在 AdSense 后台提交审核；
 3. 通过后把 `ca-pub-xxxx` 填进 `ADSENSE_CLIENT`，`scripts/build.py` 会自动注入广告脚本、在正文上下留广告位、生成 `ads.txt`；
 4. 审核通常 1~4 周，内容完整、有一点点自然流量的站更容易过；
 5. 红线：不要自己点广告、不要写“点击广告支持本站”之类的诱导文案、不要刷量——封号一次基本没得恢复。
