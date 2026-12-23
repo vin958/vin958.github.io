@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vin958.github.io/sitemap.xml

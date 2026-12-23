@@ -1,0 +1,54 @@
+name: weekly-iterate
+
+on:
+  schedule:
+    - cron: "15 2 * * 1" # 每周一 10:15（北京时间）
+  workflow_dispatch: # 也可以在 Actions 页面手动触发
+
+permissions:
+  contents: write
+
+concurrency:
+  group: weekly-iterate
+  cancel-in-progress: false
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    env:
+      SITE_URL: ${{ vars.SITE_URL || 'https://vin958.github.io' }}
+      ADSENSE_CLIENT: ${{ vars.ADSENSE_CLIENT }}
+      ADSENSE_SLOT: ${{ vars.ADSENSE_SLOT }}
+      CF_BEACON_TOKEN: ${{ vars.CF_BEACON_TOKEN }}
+      INDEXNOW_KEY: ${{ vars.INDEXNOW_KEY || 'a3f9c2d84b7e4f10a6c5d9e2b7f81346' }}
+      CONTACT_EMAIL: ${{ vars.CONTACT_EMAIL }}
+      BAIDU_PUSH_TOKEN: ${{ secrets.BAIDU_PUSH_TOKEN }}
+    steps:
+      - name: 拉取代码
+        uses: actions/checkout@v4
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 从关键词队列扩展新页面（每次最多 2 个）
+        run: python3 scripts/iterate.py expand --limit 2
+
+      - name: 重新生成静态站与 sitemap
+        run: python3 scripts/build.py
+
+      - name: 提交并推送（GitHub Pages 会自动部署）
+        run: |
+          git config user.name "tuxiaohe-bot"
+          git config user.email "tuxiaohe-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "没有变化，跳过提交"
+          else
+            git commit -m "chore: 每周自动重建站点（$(date -u +%F)）"
+            git push
+          fi
+
+      - name: 向搜索引擎推送本次 URL（IndexNow + 百度，未配置则自动跳过）
+        run: python3 scripts/ping.py
