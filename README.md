@@ -45,7 +45,7 @@ vin958.github.io/
 | 仓库 | <https://github.com/vin958/vin958.github.io>（Public） |
 | 构建参数 | `SITE_URL=https://vin958.github.io`，`INDEXNOW_KEY=a3f9c2d84b7e4f10a6c5d9e2b7f81346`（已写进 `weekly-iterate.yml` 的默认值） |
 | 自动迭代 | `weekly-iterate.yml` 每周一 10:15 自动扩 2 个页面并推送；也已实测跑通一次（新增 `/compress-to-300kb/`、`/compress-to-50kb/`） |
-| 已验证 | sitemap 内 37 个 URL 全部 200；无头浏览器线上实测首页 + 图片压缩功能正常，console 报错 0 |
+| 已验证 | sitemap 内 37 个 URL 全部 200；无头浏览器线上实测首页 + 图片压缩功能正常，console 报错 0；必应站点验证文件 `BingSiteAuth.xml` 已放在根目录（`https://vin958.github.io/BingSiteAuth.xml` 返回 200） |
 
 **后续改代码后如何发布**
 
@@ -68,7 +68,7 @@ git add -A && git commit -m "update" && git push      # 推送后 1 分钟内 Pa
 | 变量名 | 说明 |
 | --- | --- |
 | `SITE_URL` | 站点地址，如 `https://img.example.com`（不带结尾 `/`；不填用默认的 `https://vin958.github.io`） |
-| `CONTACT_EMAIL` | 页脚与隐私页显示的联系邮箱（当前是占位邮箱 `hello@example.com`，申请 AdSense 前建议改成真实邮箱） |
+| `CONTACT_EMAIL` | 页脚与隐私页显示的联系邮箱（默认已设为 `24705064@qq.com`，想换邮箱可在变量里覆盖） |
 | `ADSENSE_CLIENT` | 有了之后填，如 `ca-pub-1234567890123456` |
 | `ADSENSE_SLOT` | 手动广告位 ID（不填就只走 AdSense 自动广告） |
 | `CF_BEACON_TOKEN` | Cloudflare Web Analytics 的 token（统计用，可选） |
@@ -87,7 +87,6 @@ git add -A && git commit -m "update" && git push      # 推送后 1 分钟内 Pa
 **Google AdSense（个人站最现实的路径）**
 
 1. 站点已上线、已有 37 页内容、隐私页/关于页齐全，可以直接申请；
-2. 申请前把 `CONTACT_EMAIL` 改成真实邮箱；
 3. 通过后把 `ca-pub-xxxx` 填进 `ADSENSE_CLIENT`，`scripts/build.py` 会自动注入广告脚本、在正文上下留广告位、生成 `ads.txt`；
 4. 审核通常 1~4 周，内容完整、有一点点自然流量的站更容易过；
 5. 红线：不要自己点广告、不要写“点击广告支持本站”之类的诱导文案、不要刷量——封号一次基本没得恢复。
@@ -152,7 +151,7 @@ python3 scripts/iterate.py report                            # 试一下流量�
 ## 八、合规与风控清单（对照检查）
 
 - [x] 隐私页说明“图片不上传”与第三方统计/广告 Cookie
-- [x] 关于页 + 联系邮箱（占位，申请广告前替换为真实邮箱）
+- [x] 关于页 + 真实联系邮箱 `24705064@qq.com`
 - [x] 不做刷量、不买流量、不诱导点击广告
 - [x] 广告位不遮挡主功能、不贴按钮
 - [x] 自动扩页只扩“有真实功能的参数页”
