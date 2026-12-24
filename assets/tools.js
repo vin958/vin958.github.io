@@ -1364,11 +1364,641 @@
     ));
   }
 
+/* ============================================================
+ * 11. 照片纠偏摆正（deskew）
+ * 斜拍的照片 / 文档 / 证件：自动识别边缘 → 旋转 / 透视裁剪 → 正面
+ * ============================================================ */
+function dkQuadSize(q) {
+  var wt = Math.sqrt((q[2] - q[0]) * (q[2] - q[0]) + (q[3] - q[1]) * (q[3] - q[1]));
+  var wb = Math.sqrt((q[4] - q[6]) * (q[4] - q[6]) + (q[5] - q[7]) * (q[5] - q[7]));
+  var hl = Math.sqrt((q[6] - q[0]) * (q[6] - q[0]) + (q[7] - q[1]) * (q[7] - q[1]));
+  var hr = Math.sqrt((q[4] - q[2]) * (q[4] - q[2]) + (q[5] - q[3]) * (q[5] - q[3]));
+  return { w: (wt + wb) / 2, h: (hl + hr) / 2 };
+}
+function dkQuadValid(q) {
+  var i, sign = 0;
+  for (i = 0; i < 4; i++) {
+    var x1 = q[i * 2], y1 = q[i * 2 + 1], x2 = q[((i + 1) % 4) * 2], y2 = q[((i + 1) % 4) * 2 + 1];
+    if (Math.sqrt((x2 - x1) * (x2 - x1) + (y2 - y1) * (y2 - y1)) < 6) return false;
+  }
+  var area = Math.abs((q[0] * q[3] - q[2] * q[1]) + (q[2] * q[5] - q[4] * q[3]) + (q[4] * q[7] - q[6] * q[5]) + (q[6] * q[1] - q[0] * q[7])) / 2;
+  if (!(area > 120)) return false;
+  for (i = 0; i < 4; i++) {
+    var ax = q[i * 2], ay = q[i * 2 + 1];
+    var bx = q[((i + 1) % 4) * 2], by = q[((i + 1) % 4) * 2 + 1];
+    var cx = q[((i + 2) % 4) * 2], cy = q[((i + 2) % 4) * 2 + 1];
+    var cross = (bx - ax) * (cy - by) - (by - ay) * (cx - bx);
+    var sg = cross > 0 ? 1 : (cross < 0 ? -1 : 0);
+    if (!sg) continue;
+    if (!sign) sign = sg; else if (sign !== sg) return false;
+  }
+  return true;
+}
+/** 画面内最大的、旋转 deg° 的矩形四角（顺时针为正；用于“旋转微调 + 自动裁掉黑边”） */
+function dkRectQuad(w, h, deg) {
+  var a = deg % 90;
+  if (a > 45) a -= 90;
+  if (a <= -45) a += 90;
+  if (Math.abs(a) < 0.05) return [0, 0, w, 0, w, h, 0, h];
+  var rad = Math.abs(a) * Math.PI / 180, c = Math.cos(rad), s = Math.sin(rad);
+  var W2 = w / 2, H2 = h / 2, best = null, cand, det;
+  det = c * c - s * s;
+  if (Math.abs(det) > 1e-4) {
+    cand = { a: (W2 * c - H2 * s) / det, b: (H2 * c - W2 * s) / det };
+    if (cand.a > 0 && cand.b > 0 && c * cand.a + s * cand.b <= W2 + 1e-4 && s * cand.a + c * cand.b <= H2 + 1e-4) best = cand;
+  }
+  cand = { a: W2 / (2 * c), b: W2 / (2 * s) };
+  if (cand.a > 0 && cand.b > 0 && s * cand.a + c * cand.b <= H2 + 1e-4 && (!best || cand.a * cand.b > best.a * best.b)) best = cand;
+  cand = { b: H2 / (2 * c), a: H2 / (2 * s) };
+  if (cand.a > 0 && cand.b > 0 && c * cand.a + s * cand.b <= W2 + 1e-4 && (!best || cand.a * cand.b > best.a * best.b)) best = cand;
+  if (!best) return [0, 0, w, 0, w, h, 0, h];
+  var A = best.a, B = best.b, sg = a >= 0 ? 1 : -1;
+  function pt(dx, dy) { return [W2 + dx * c - sg * dy * s, H2 + sg * dx * s + dy * c]; }
+  var p0 = pt(-A, -B), p1 = pt(A, -B), p2 = pt(A, B), p3 = pt(-A, B);
+  return [p0[0], p0[1], p1[0], p1[1], p2[0], p2[1], p3[0], p3[1]];
+}
+/** 单位正方形 → 四边形 q 的透视变换系数（Heckbert） */
+function dkHomography(q) {
+  var x0 = q[0], y0 = q[1], x1 = q[2], y1 = q[3], x2 = q[4], y2 = q[5], x3 = q[6], y3 = q[7];
+  var dx1 = x1 - x2, dx2 = x3 - x2, dx3 = x0 - x1 + x2 - x3;
+  var dy1 = y1 - y2, dy2 = y3 - y2, dy3 = y0 - y1 + y2 - y3;
+  var a, b, c, d, e, f, g, h;
+  if (Math.abs(dx3) < 1e-9 && Math.abs(dy3) < 1e-9) {
+    a = x1 - x0; b = x3 - x0; c = x0; d = y1 - y0; e = y3 - y0; f = y0; g = 0; h = 0;
+  } else {
+    var det = dx1 * dy2 - dx2 * dy1;
+    if (Math.abs(det) < 1e-9) return null;
+    g = (dx3 * dy2 - dx2 * dy3) / det;
+    h = (dx1 * dy3 - dx3 * dy1) / det;
+    a = x1 - x0 + g * x1;
+    b = x3 - x0 + h * x3;
+    c = x0;
+    d = y1 - y0 + g * y1;
+    e = y3 - y0 + h * y3;
+    f = y0;
+  }
+  return [a, b, c, d, e, f, g, h];
+}
+/** 把四角四边形 q 从 srcData 透视映射为 outW×outH 的正面图（双线性采样） */
+function dkWarp(srcData, sw, sh, q, outW, outH) {
+  var T = dkHomography(q);
+  if (!T) return null;
+  var a = T[0], b = T[1], c = T[2], d = T[3], e = T[4], f = T[5], g = T[6], h = T[7];
+  var sd = srcData.data;
+  var img = new ImageData(outW, outH), od = img.data;
+  var invW = 1 / outW, invH = 1 / outH;
+  var maxX = sw - 1, maxY = sh - 1;
+  var idx = 0;
+  for (var y = 0; y < outH; y++) {
+    var sv = (y + 0.5) * invH;
+    var su0 = 0.5 * invW;
+    var nu = a * su0 + b * sv + c, nv = d * su0 + e * sv + f, de = g * su0 + h * sv + 1;
+    var dnu = a * invW, dnv = d * invW, dde = g * invW;
+    for (var x = 0; x < outW; x++) {
+      var den = de;
+      if (den < 1e-6 && den > -1e-6) den = 1e-6;
+      var u = nu / den, v = nv / den;
+      nu += dnu; nv += dnv; de += dde;
+      var uu = u < 0 ? 0 : (u > maxX ? maxX : u);
+      var vv = v < 0 ? 0 : (v > maxY ? maxY : v);
+      var x0 = uu | 0, y0 = vv | 0;
+      var fx = uu - x0, fy = vv - y0;
+      var x1 = x0 < maxX ? x0 + 1 : x0, y1 = y0 < maxY ? y0 + 1 : y0;
+      var i00 = (y0 * sw + x0) * 4, i10 = (y0 * sw + x1) * 4, i01 = (y1 * sw + x0) * 4, i11 = (y1 * sw + x1) * 4;
+      var w00 = (1 - fx) * (1 - fy), w10 = fx * (1 - fy), w01 = (1 - fx) * fy, w11 = fx * fy;
+      od[idx] = sd[i00] * w00 + sd[i10] * w10 + sd[i01] * w01 + sd[i11] * w11;
+      od[idx + 1] = sd[i00 + 1] * w00 + sd[i10 + 1] * w10 + sd[i01 + 1] * w01 + sd[i11 + 1] * w11;
+      od[idx + 2] = sd[i00 + 2] * w00 + sd[i10 + 2] * w10 + sd[i01 + 2] * w01 + sd[i11 + 2] * w11;
+      od[idx + 3] = 255;
+      idx += 4;
+    }
+  }
+  return img;
+}
+/** 自动分析：Hough 找纸张四条边线围成的四边形；失败时用投影法估计倾斜角 */
+function dkAnalyze(canvas) {
+  var W = canvas.width, H = canvas.height;
+  var sc = Math.min(1, 640 / Math.max(W, H));
+  var aw = Math.max(48, Math.round(W * sc)), ah = Math.max(48, Math.round(H * sc));
+  var tmp = IT.makeCanvas(aw, ah), tc = tmp.getContext('2d');
+  tc.imageSmoothingQuality = 'high';
+  tc.drawImage(canvas, 0, 0, aw, ah);
+  var px = tc.getImageData(0, 0, aw, ah).data;
+  var n = aw * ah, gray = new Float32Array(n), blur = new Float32Array(n), mag = new Float32Array(n);
+  var i, x, y, j = 0;
+  for (i = 0; i < n; i++, j += 4) gray[i] = px[j] * 0.299 + px[j + 1] * 0.587 + px[j + 2] * 0.114;
+  for (y = 1; y < ah - 1; y++) {
+    for (x = 1; x < aw - 1; x++) {
+      i = y * aw + x;
+      blur[i] = (gray[i - aw - 1] + gray[i - aw] + gray[i - aw + 1] + gray[i - 1] + gray[i] + gray[i + 1] + gray[i + aw - 1] + gray[i + aw] + gray[i + aw + 1]) / 9;
+    }
+  }
+  var hist = new Int32Array(1024), hc = 0;
+  for (y = 1; y < ah - 1; y++) {
+    for (x = 1; x < aw - 1; x++) {
+      i = y * aw + x;
+      var gx = -blur[i - aw - 1] - 2 * blur[i - 1] - blur[i + aw - 1] + blur[i - aw + 1] + 2 * blur[i + 1] + blur[i + aw + 1];
+      var gy = -blur[i - aw - 1] - 2 * blur[i - aw] - blur[i - aw + 1] + blur[i + aw - 1] + 2 * blur[i + aw] + blur[i + aw + 1];
+      var m = Math.sqrt(gx * gx + gy * gy);
+      mag[i] = m;
+      hist[m > 1023 ? 1023 : m | 0]++; hc++;
+    }
+  }
+  var target = Math.floor(hc * 0.12), acc = 0, thr = 48;
+  for (var k = 1023; k >= 0; k--) { acc += hist[k]; if (acc >= target) { thr = Math.max(48, k); break; } }
+  var res = { quad: null, skew: 0, support: 0 };
+  var eX = [], eY = [], eW = [];
+  for (y = 2; y < ah - 2; y++) {
+    for (x = 2; x < aw - 2; x++) {
+      i = y * aw + x;
+      if (mag[i] >= thr) { eX.push(x); eY.push(y); eW.push(Math.min(3, mag[i] / thr)); }
+    }
+  }
+  if (eX.length < 40) return res;
+
+  /* ---- 1) Hough 直线检测 + 四边组合 ---- */
+  var nT = 180, dT = Math.PI / 180;
+  var cosT = new Float32Array(nT), sinT = new Float32Array(nT);
+  for (var t = 0; t < nT; t++) { cosT[t] = Math.cos(t * dT); sinT[t] = Math.sin(t * dT); }
+  var rhoStep = 2, maxRho = Math.ceil(Math.sqrt(aw * aw + ah * ah)), nR = Math.ceil(2 * maxRho / rhoStep) + 1;
+  var accH = new Float32Array(nT * nR);
+  for (var e = 0; e < eX.length; e++) {
+    var ex = eX[e], ey = eY[e], ew = eW[e];
+    for (t = 0; t < nT; t++) {
+      var rho = ex * cosT[t] + ey * sinT[t];
+      accH[t * nR + Math.round((rho + maxRho) / rhoStep)] += ew;
+    }
+  }
+  var sm = new Float32Array(nT * nR);
+  for (t = 0; t < nT; t++) {
+    for (var r = 1; r < nR - 1; r++) {
+      var o = t * nR + r;
+      sm[o] = accH[o - 1] + accH[o] + accH[o + 1];
+    }
+  }
+  var peaks = [];
+  for (t = 0; t < nT; t++) {
+    var tp = (t + nT - 1) % nT, tn = (t + 1) % nT;
+    for (r = 2; r < nR - 2; r++) {
+      var v = sm[t * nR + r];
+      if (v <= 0) continue;
+      if (v < sm[t * nR + r - 1] || v < sm[t * nR + r + 1]) continue;
+      if (v < sm[tp * nR + r] || v < sm[tn * nR + r]) continue;
+      peaks.push({ t: t, rho: r * rhoStep - maxRho, v: v });
+    }
+  }
+  peaks.sort(function (a, b) { return b.v - a.v; });
+  var maxV = peaks.length ? peaks[0].v : 0, sel = [];
+  for (var pi = 0; pi < peaks.length && sel.length < 44; pi++) {
+    var pk = peaks[pi];
+    if (pk.v < maxV * 0.07) break;
+    var okp = true;
+    for (var qi = 0; qi < sel.length; qi++) {
+      var dt = Math.abs(sel[qi].t - pk.t); if (dt > 90) dt = 180 - dt;
+      if (dt <= 2 && Math.abs(sel[qi].rho - pk.rho) <= 6) { okp = false; break; }
+    }
+    if (okp) sel.push(pk);
+  }
+  var HS = [], VS = [];
+  sel.forEach(function (pk) {
+    if (pk.t >= 62 && pk.t <= 118) HS.push({ t: pk.t, rho: pk.rho, v: pk.v });
+    else if (pk.t <= 28 || pk.t >= 152) VS.push({ t: pk.t, rho: pk.rho, v: pk.v });
+  });
+  HS = HS.slice(0, 5); VS = VS.slice(0, 5);
+
+  function support(q) {
+    var good = 0, tot = 0, R = 2;
+    for (var ei = 0; ei < 4; ei++) {
+      var ax = q[ei * 2], ay = q[ei * 2 + 1], bx = q[((ei + 1) % 4) * 2], by = q[((ei + 1) % 4) * 2 + 1];
+      var len = Math.sqrt((bx - ax) * (bx - ax) + (by - ay) * (by - ay));
+      var steps = Math.max(8, Math.min(36, Math.round(len / 8)));
+      for (var s = 0; s < steps; s++) {
+        var f = (s + 0.5) / steps;
+        var xx = Math.round(ax + (bx - ax) * f), yy = Math.round(ay + (by - ay) * f);
+        var hit = 0;
+        for (var dy = -R; dy <= R && !hit; dy++) {
+          for (var dx = -R; dx <= R; dx++) {
+            var nx = xx + dx, ny = yy + dy;
+            if (nx < 0 || ny < 0 || nx >= aw || ny >= ah) continue;
+            if (mag[ny * aw + nx] >= thr) { hit = 1; break; }
+          }
+        }
+        tot++; if (hit) good++;
+      }
+    }
+    return tot ? good / tot : 0;
+  }
+  function inter(l1, l2) {
+    var th1 = l1.t * dT, th2 = l2.t * dT;
+    var c1 = Math.cos(th1), s1 = Math.sin(th1), c2 = Math.cos(th2), s2 = Math.sin(th2);
+    var det = c1 * s2 - s1 * c2;
+    if (Math.abs(det) < 1e-6) return null;
+    return [(l1.rho * s2 - l2.rho * s1) / det, (c1 * l2.rho - c2 * l1.rho) / det];
+  }
+  function orderQuad(pts) {
+    var cx = 0, cy = 0, i;
+    for (i = 0; i < 4; i++) { cx += pts[i][0]; cy += pts[i][1]; }
+    cx /= 4; cy /= 4;
+    pts.sort(function (a, b) { return Math.atan2(a[1] - cy, a[0] - cx) - Math.atan2(b[1] - cy, b[0] - cx); });
+    var best = 0, bv = Infinity;
+    for (i = 0; i < 4; i++) { var v2 = pts[i][0] + pts[i][1]; if (v2 < bv) { bv = v2; best = i; } }
+    var out = pts.slice(best).concat(pts.slice(0, best));
+    return [out[0][0], out[0][1], out[1][0], out[1][1], out[2][0], out[2][1], out[3][0], out[3][1]];
+  }
+
+  var best = null, maxArea = aw * ah;
+  if (HS.length >= 2 && VS.length >= 2) {
+    for (var h1 = 0; h1 < HS.length; h1++) {
+      for (var h2 = h1 + 1; h2 < HS.length; h2++) {
+        if (Math.abs(HS[h1].rho - HS[h2].rho) < ah * 0.16) continue;
+        for (var v1 = 0; v1 < VS.length; v1++) {
+          for (var v2 = v1 + 1; v2 < VS.length; v2++) {
+            if (Math.abs(VS[v1].rho - VS[v2].rho) < aw * 0.16) continue;
+            var p = [inter(HS[h1], VS[v1]), inter(HS[h1], VS[v2]), inter(HS[h2], VS[v1]), inter(HS[h2], VS[v2])];
+            if (!p[0] || !p[1] || !p[2] || !p[3]) continue;
+            var inside = true;
+            for (var ii = 0; ii < 4; ii++) {
+              if (p[ii][0] < -aw * 0.06 || p[ii][0] > aw * 1.06 || p[ii][1] < -ah * 0.06 || p[ii][1] > ah * 1.06) { inside = false; break; }
+            }
+            if (!inside) continue;
+            var q = orderQuad(p);
+            var area = Math.abs((q[0] * q[3] - q[2] * q[1]) + (q[2] * q[5] - q[4] * q[3]) + (q[4] * q[7] - q[6] * q[5]) + (q[6] * q[1] - q[0] * q[7])) / 2;
+            if (area < maxArea * 0.12 || area > maxArea * 0.995) continue;
+            if (!dkQuadValid(q)) continue;
+            var sup = support(q);
+            if (sup < 0.42) continue;
+            var vote = HS[h1].v + HS[h2].v + VS[v1].v + VS[v2].v;
+            var score = sup * (0.72 + 0.28 * area / maxArea) + 0.03 * Math.min(1, vote / (maxV * 2));
+            if (!best || score > best.score) best = { q: q, score: score, support: sup };
+          }
+        }
+      }
+    }
+  }
+  if (best) {
+    var kx = W / aw, ky = H / ah, fq = [];
+    for (i = 0; i < 4; i++) {
+      fq.push(Math.max(0, Math.min(W - 1, best.q[i * 2] * kx)), Math.max(0, Math.min(H - 1, best.q[i * 2 + 1] * ky)));
+    }
+    if (dkQuadValid(fq)) { res.quad = fq; res.support = best.support; }
+  }
+
+  /* ---- 2) 投影法：按主方向估计倾斜角 ---- */
+  var stride = Math.max(1, Math.floor(eX.length / 14000));
+  var sX = [], sY = [], sW = [];
+  for (e = 0; e < eX.length; e += stride) { sX.push(eX[e]); sY.push(eY[e]); sW.push(eW[e]); }
+  var bOff = Math.ceil(aw * 0.5) + 4, bins = new Float32Array(Math.ceil(aw * 0.5) + ah + 12);
+  function profScore(deg) {
+    var rad = deg * dT, c = Math.cos(rad), s = Math.sin(rad);
+    bins.fill(0);
+    for (var i2 = 0; i2 < sX.length; i2++) {
+      var bi = Math.round(sY[i2] * c - sX[i2] * s + bOff);
+      if (bi >= 0 && bi < bins.length) bins[bi] += sW[i2] + 0.5;
+    }
+    var sc2 = 0;
+    for (var b2 = 0; b2 < bins.length; b2++) { var v3 = bins[b2]; if (v3) sc2 += v3 * v3; }
+    return sc2;
+  }
+  var s0 = profScore(0), bAng = 0, bScore = s0;
+  for (var a1 = -24; a1 <= 24.001; a1 += 0.5) {
+    var sv = profScore(a1);
+    if (sv > bScore) { bScore = sv; bAng = a1; }
+  }
+  if (bScore > s0 * 1.12 && Math.abs(bAng) >= 0.75) {
+    var cAng = bAng, cScore = bScore;
+    for (var a2 = bAng - 0.5; a2 <= bAng + 0.5001; a2 += 0.1) {
+      var sv2 = profScore(a2);
+      if (sv2 > cScore) { cScore = sv2; cAng = a2; }
+    }
+    res.skew = Math.round(cAng * 10) / 10;
+  }
+  return res;
+}
+
+function buildDeskew(p) {
+  var base = null;
+  var src = { name: '', w: 0, h: 0, quarter: 0 };
+  var rot = null, rotData = null;
+  var quad = null;
+  var angle = 0;
+  var dragIdx = -1, outRaf = 0;
+  var RATIO_VAL = { a4p: 210 / 297, a4l: 297 / 210, idcard: 85.6 / 54, square: 1 };
+  var MAX_SRC = 3200, MAX_OUT = 3200;
+
+  var ratioSel = selectCtrl([['auto', '自动（按四角比例）'], ['a4p', 'A4 竖版 210×297'], ['a4l', 'A4 横版 297×210'], ['idcard', '身份证 85.6×54'], ['square', '正方形 1:1']], 'auto');
+  var dimSel = selectCtrl([['auto', '按原图分辨率（≤3200 px）'], ['2400', '最长边 ≤ 2400 px'], ['1800', '最长边 ≤ 1800 px'], ['1200', '最长边 ≤ 1200 px']], 'auto');
+  var fmtSel = selectCtrl([['image/jpeg', 'JPG（体积小）'], ['image/png', 'PNG（无损）']], 'image/jpeg');
+
+  var cSrc = h('canvas', { class: 'dk-canvas', id: 'dkSrc', 'aria-label': '原图：拖动四个圆点对齐四角' });
+  var cOut = h('canvas', { class: 'dk-canvas', id: 'dkOut', 'aria-label': '矫正后的正面图' });
+  var outMeta = h('small', { id: 'dkOutMeta' }, '');
+  var status = h('div', { class: 'status', id: 'dkStatus' });
+  var meta = h('span', { class: 'dk-meta', id: 'dkMeta' });
+  var work = h('div', { class: 'dk-work', hidden: true });
+  var angleRange = h('input', { type: 'range', id: 'dkAngle', min: '-20', max: '20', step: '0.5', value: '0', 'aria-label': '旋转微调角度' });
+  var angleVal = h('span', { class: 'dk-rot-val', id: 'dkAngleVal' }, '0°');
+  var btnL = h('button', { type: 'button', class: 'btn btn-small', id: 'dkRotL', title: '整张照片逆时针转 90°' }, '↺ 左转 90°');
+  var btnR = h('button', { type: 'button', class: 'btn btn-small', id: 'dkRotR', title: '整张照片顺时针转 90°' }, '↻ 右转 90°');
+  var btnAuto = h('button', { type: 'button', class: 'btn btn-small btn-primary', id: 'dkAuto' }, '自动识别');
+  var btnReset = h('button', { type: 'button', class: 'btn btn-small', id: 'dkReset' }, '重置四角');
+  var dlBtn = h('button', { type: 'button', class: 'btn btn-primary', id: 'dkDl' }, '下载正面图');
+
+  function clamp(v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); }
+  function fullQuad() { return [0, 0, src.w, 0, src.w, src.h, 0, src.h]; }
+  function ratioVal() {
+    var v = ratioSel.value;
+    if (v !== 'auto' && RATIO_VAL[v]) return RATIO_VAL[v];
+    var qs = dkQuadSize(quad);
+    return clamp(qs.w / Math.max(1, qs.h), 0.2, 5);
+  }
+  function outDims() {
+    var qs = dkQuadSize(quad);
+    var r = ratioVal();
+    var baseLong = clamp(Math.round(Math.max(qs.w, qs.h)), 64, MAX_OUT);
+    var opt = dimSel.value;
+    var longPx = opt === 'auto' ? baseLong : clamp(Math.min(parseInt(opt, 10), baseLong), 64, MAX_OUT);
+    var w, hh;
+    if (r >= 1) { w = longPx; hh = Math.max(16, Math.round(longPx / r)); }
+    else { hh = longPx; w = Math.max(16, Math.round(longPx * r)); }
+    return { w: w, h: hh };
+  }
+  function setAngleUI() {
+    angleRange.value = String(clamp(angle, -20, 20));
+    angleVal.textContent = (Math.round(angle * 10) / 10).toFixed(1).replace(/\.0$/, '') + '°';
+  }
+  function updateMeta() {
+    var d = outDims();
+    meta.textContent = '输出 ' + d.w + ' × ' + d.h + ' px · ' + (fmtSel.value === 'image/png' ? 'PNG 无损' : 'JPG · 画质 92%');
+    outMeta.textContent = d.w + ' × ' + d.h + ' px';
+  }
+
+  /* ---------- 画布渲染 ---------- */
+  function renderSrc() {
+    if (!rot) return;
+    var W = src.w, H = src.h;
+    var k = Math.min(1, 720 / Math.max(W, H));
+    var pw = Math.max(1, Math.round(W * k)), ph = Math.max(1, Math.round(H * k));
+    cSrc.width = pw; cSrc.height = ph;
+    var ctx = cSrc.getContext('2d');
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(rot, 0, 0, pw, ph);
+    if (!quad) return;
+    var rect = cSrc.getBoundingClientRect();
+    var cssW = rect.width || pw;
+    var s = pw / cssW;
+    var q = [];
+    for (var i = 0; i < 8; i++) q.push(quad[i] * (i % 2 === 0 ? pw / W : ph / H));
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, pw, ph);
+    ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.lineTo(q[4], q[5]); ctx.lineTo(q[6], q[7]); ctx.closePath();
+    ctx.fillStyle = 'rgba(8, 20, 18, .52)';
+    ctx.fill('evenodd');
+    ctx.beginPath();
+    ctx.moveTo(q[0], q[1]); ctx.lineTo(q[2], q[3]); ctx.lineTo(q[4], q[5]); ctx.lineTo(q[6], q[7]); ctx.closePath();
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(0, 0, 0, .35)'; ctx.lineWidth = 5 * s; ctx.stroke();
+    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5 * s; ctx.stroke();
+    var R = 9 * s;
+    for (i = 0; i < 4; i++) {
+      var hx = q[i * 2], hy = q[i * 2 + 1];
+      ctx.beginPath(); ctx.arc(hx, hy, R + 2.5 * s, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0, 0, 0, .28)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(hx, hy, R, 0, Math.PI * 2);
+      ctx.fillStyle = i === dragIdx ? '#C8562F' : '#1C6B66';
+      ctx.fill();
+      ctx.lineWidth = 2 * s; ctx.strokeStyle = '#fff'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(hx, hy, R * 0.34, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
+    }
+    ctx.restore();
+  }
+  function renderOut() {
+    if (!rot || !quad || !dkQuadValid(quad)) return;
+    var r = ratioVal(), long = 520, pw, ph;
+    if (r >= 1) { pw = long; ph = Math.max(1, Math.round(long / r)); }
+    else { ph = long; pw = Math.max(1, Math.round(long * r)); }
+    var img;
+    try { img = dkWarp(rotData, src.w, src.h, quad, pw, ph); } catch (e) { img = null; }
+    if (!img) return;
+    cOut.width = pw; cOut.height = ph;
+    cOut.getContext('2d').putImageData(img, 0, 0);
+    updateMeta();
+  }
+  function renderAll() { renderSrc(); renderOut(); }
+  function scheduleOut() {
+    if (outRaf) return;
+    outRaf = requestAnimationFrame(function () { outRaf = 0; renderOut(); });
+  }
+
+  /* ---------- 旋转 90° 与原图 ---------- */
+  function buildRot() {
+    var bw = base.width, bh = base.height;
+    var dir = ((src.quarter % 4) + 4) % 4;
+    var swap = dir % 2 === 1;
+    var W = swap ? bh : bw, H = swap ? bw : bh;
+    var c = IT.makeCanvas(W, H), x = c.getContext('2d');
+    x.fillStyle = '#ffffff'; x.fillRect(0, 0, W, H);
+    x.imageSmoothingQuality = 'high';
+    x.save();
+    x.translate(W / 2, H / 2);
+    x.rotate(dir * Math.PI / 2);
+    x.drawImage(base, -bw / 2, -bh / 2);
+    x.restore();
+    rot = c; rotData = x.getImageData(0, 0, W, H);
+    src.w = W; src.h = H;
+  }
+
+  /* ---------- 自动识别 ---------- */
+  function autoDetect() {
+    status.textContent = '正在分析画面边缘与倾斜角度…';
+    setTimeout(function () {
+      if (!rot) return;
+      var r;
+      try { r = dkAnalyze(rot); } catch (e) { r = { quad: null, skew: 0 }; }
+      if (r.quad) {
+        // 自动识别的四角略向内收 0.7%，避免把纸张外侧的背景边带进正面图
+        var cx = 0, cy = 0, ii;
+        for (ii = 0; ii < 4; ii++) { cx += r.quad[ii * 2]; cy += r.quad[ii * 2 + 1]; }
+        cx /= 4; cy /= 4;
+        quad = r.quad.map(function (v, i2) { return (i2 % 2 === 0 ? cx : cy) + (v - (i2 % 2 === 0 ? cx : cy)) * 0.993; });
+        angle = 0; setAngleUI();
+        status.textContent = '已自动识别边缘并矫正为正面；可拖动原图上的四个圆点微调，或点“重置四角”。';
+      } else if (Math.abs(r.skew) >= 0.75) {
+        angle = r.skew; setAngleUI();
+        quad = dkRectQuad(src.w, src.h, angle);
+        status.textContent = '未识别到完整边框，已按画面主方向自动旋转 ' + Math.abs(r.skew).toFixed(1) + '° 并裁掉四角黑边；可拖动四个圆点继续微调。';
+      } else {
+        angle = 0; setAngleUI(); quad = fullQuad();
+        status.textContent = '未发现明显倾斜，可直接拖动原图上的四个圆点选择要保留的正面区域，或用“旋转微调”摆正。';
+      }
+      renderAll();
+    }, 30);
+  }
+
+  /* ---------- 拖动四角 ---------- */
+  function evPos(e) {
+    var r = cSrc.getBoundingClientRect();
+    var bx = (e.clientX - r.left) * (cSrc.width / Math.max(1, r.width));
+    var by = (e.clientY - r.top) * (cSrc.height / Math.max(1, r.height));
+    return { x: bx * src.w / cSrc.width, y: by * src.h / cSrc.height, cssW: r.width };
+  }
+  cSrc.addEventListener('pointerdown', function (e) {
+    if (!quad || !rot) return;
+    var pos = evPos(e);
+    var hitR = 26 * (src.w / Math.max(1, pos.cssW));
+    var idx = -1, best = Infinity;
+    for (var i = 0; i < 4; i++) {
+      var d = Math.sqrt((quad[i * 2] - pos.x) * (quad[i * 2] - pos.x) + (quad[i * 2 + 1] - pos.y) * (quad[i * 2 + 1] - pos.y));
+      if (d < best) { best = d; idx = i; }
+    }
+    if (idx < 0 || best > hitR) return;
+    dragIdx = idx;
+    try { cSrc.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+    renderSrc();
+  });
+  cSrc.addEventListener('pointermove', function (e) {
+    if (dragIdx < 0 || !quad) return;
+    var pos = evPos(e);
+    quad[dragIdx * 2] = clamp(pos.x, 0, src.w - 1);
+    quad[dragIdx * 2 + 1] = clamp(pos.y, 0, src.h - 1);
+    e.preventDefault();
+    renderSrc();
+    scheduleOut();
+  });
+  function endDrag(e) {
+    if (dragIdx < 0) return;
+    dragIdx = -1;
+    if (e) { try { cSrc.releasePointerCapture(e.pointerId); } catch (err) {} }
+    if (quad && dkQuadValid(quad)) {
+      status.textContent = '已手动调整四角，右侧为矫正后的正面预览。';
+      renderSrc(); renderOut();
+    } else {
+      status.textContent = '四个角的顺序交叉了，请重新拖动圆点，让它们按左上 → 右上 → 右下 → 左下排列。';
+      renderSrc();
+    }
+  }
+  cSrc.addEventListener('pointerup', endDrag);
+  cSrc.addEventListener('pointercancel', endDrag);
+
+  /* ---------- 工具按钮 ---------- */
+  angleRange.addEventListener('input', function () {
+    angle = parseFloat(angleRange.value) || 0;
+    angleVal.textContent = angle.toFixed(1).replace(/\.0$/, '') + '°';
+    if (!rot) return;
+    quad = dkRectQuad(src.w, src.h, angle);
+    renderAll();
+  });
+  btnL.addEventListener('click', function () { if (!base) return; src.quarter = (src.quarter + 3) % 4; buildRot(); autoDetect(); });
+  btnR.addEventListener('click', function () { if (!base) return; src.quarter = (src.quarter + 1) % 4; buildRot(); autoDetect(); });
+  btnAuto.addEventListener('click', function () { if (rot) autoDetect(); });
+  btnReset.addEventListener('click', function () { if (!rot) return; angle = 0; setAngleUI(); quad = fullQuad(); status.textContent = '已重置四角为整张照片。'; renderAll(); });
+  ratioSel.addEventListener('change', renderOut);
+  dimSel.addEventListener('change', updateMeta);
+  fmtSel.addEventListener('change', updateMeta);
+
+  /* ---------- 导出 ---------- */
+  function finishBtn(text) { dlBtn.disabled = false; dlBtn.textContent = text; }
+  function doExport() {
+    if (!rot || !quad || !dkQuadValid(quad)) { status.textContent = '四角位置无效，请调整后再下载。'; return; }
+    var d = outDims();
+    var mime = fmtSel.value, q = mime === 'image/jpeg' ? 0.92 : undefined;
+    var oldText = dlBtn.textContent;
+    dlBtn.disabled = true; dlBtn.textContent = '正在生成…';
+    status.textContent = '正在生成正面图（' + d.w + ' × ' + d.h + ' px）…';
+    setTimeout(function () {
+      var img = null;
+      try { img = dkWarp(rotData, src.w, src.h, quad, d.w, d.h); } catch (e) { img = null; }
+      if (!img) { status.textContent = '四角顺序异常，无法生成，请调整四角后重试。'; finishBtn(oldText); return; }
+      var canvas = IT.makeCanvas(d.w, d.h);
+      canvas.getContext('2d').putImageData(img, 0, 0);
+      IT.canvasToBlob(canvas, mime, q).then(function (blob) {
+        var ext = mime === 'image/png' ? 'png' : 'jpg';
+        var name = IT.baseName(src.name) + '-正面.' + ext;
+        IT.download(blob, name);
+        meta.textContent = d.w + ' × ' + d.h + ' px · ' + IT.fmtBytes(blob.size) + ' · ' + name;
+        status.textContent = '已生成并下载：' + name + '（' + d.w + ' × ' + d.h + ' px）';
+        finishBtn(oldText);
+      }).catch(function (e) {
+        status.textContent = '导出失败：' + (e.message || e);
+        finishBtn(oldText);
+      });
+    }, 40);
+  }
+  dlBtn.addEventListener('click', doExport);
+
+  /* ---------- 读取文件 ---------- */
+  function loadFile(file) {
+    if (!file) return;
+    if (!/^image\//.test(file.type || '') && !/\.(jpe?g|png|webp|bmp|avif)$/i.test(file.name || '')) {
+      status.textContent = '请选择 JPG / PNG / WebP 等图片文件。';
+      return;
+    }
+    status.textContent = '正在读取照片…';
+    IT.loadImage(file).then(function (img) {
+      var iw = img.naturalWidth || img.width, ih = img.naturalHeight || img.height;
+      var k = Math.min(1, MAX_SRC / Math.max(iw, ih));
+      var bw = Math.max(1, Math.round(iw * k)), bh = Math.max(1, Math.round(ih * k));
+      var c = IT.makeCanvas(bw, bh), x = c.getContext('2d');
+      x.imageSmoothingQuality = 'high';
+      x.fillStyle = '#ffffff'; x.fillRect(0, 0, bw, bh);
+      x.drawImage(img, 0, 0, bw, bh);
+      base = c; src.name = file.name; src.quarter = 0; quad = null; angle = 0;
+      setAngleUI();
+      work.hidden = false; toolbar.hidden = false;
+      meta.textContent = '正在分析…';
+      buildRot();
+      renderSrc();
+      autoDetect();
+    }).catch(function (e) { status.textContent = '读取失败：' + (e.message || e); });
+  }
+
+  var ro = null;
+  if (window.ResizeObserver) {
+    ro = new ResizeObserver(function () { if (rot && quad) renderSrc(); });
+  }
+
+  var toolbar = h('div', { class: 'dk-toolbar', hidden: true },
+    btnL, btnR, btnAuto, btnReset,
+    h('label', { class: 'dk-rot', title: '以画面中心旋转，并自动裁掉旋转后露出的黑边' },
+      h('span', null, '旋转微调'), angleRange, angleVal)
+  );
+  app.appendChild(h('div', { class: 'tool dk-tool' },
+    IT.dropZone({
+      multiple: false,
+      title: '把拍歪 / 拍斜的照片拖到这里，或点击选择',
+      sub: '支持 JPG / PNG / WebP，纸张、证件、文档斜拍都能自动转正；照片只在本机处理，不上传',
+      onFiles: function (files) { loadFile(files[0]); }
+    }),
+    toolbar,
+    work
+  ));
+  work.appendChild(h('div', { class: 'dk-grid' },
+    h('div', { class: 'dk-pane' },
+      h('div', { class: 'dk-pane-label' }, '原图', h('small', null, '拖动四个圆点对齐纸张 / 证件四角')),
+      h('div', { class: 'dk-stage' }, cSrc)
+    ),
+    h('div', { class: 'dk-pane' },
+      h('div', { class: 'dk-pane-label' }, '矫正后（正面）', outMeta),
+      h('div', { class: 'dk-stage dk-stage-out' }, cOut)
+    )
+  ));
+  work.appendChild(h('div', { class: 'options' },
+    field('输出比例', ratioSel),
+    field('输出清晰度', dimSel),
+    field('导出格式', fmtSel)
+  ));
+  work.appendChild(h('div', { class: 'dk-actions' }, dlBtn, meta));
+  work.appendChild(status);
+  work.appendChild(h('div', { class: 'hint' }, '自动流程：先用边缘检测找出画面里最强的横、竖边线，围成四边形后做透视变换拉正成正面；识别不到完整边框时，改用投影法估计倾斜角，自动旋转并裁掉四角黑边。自动结果不满意时，直接拖动原图上的四个圆点对齐纸张四角即可。“旋转微调”会在旋转的同时自动裁掉露出的黑边；为速度与内存，处理分辨率最长边 3200 px。'));
+  if (ro) { try { ro.observe(cSrc.parentNode); } catch (e) {} }
+}
+
   /* ---------- 分发 ---------- */
   var builders = {
     compress: buildCompress, convert: buildConvert, resize: buildResize,
     watermark: buildWatermark, qrcode: buildQrcode, base64: buildBase64,
-    exif: buildExif, grid: buildGrid, idguide: buildIdGuide, bgcolor: buildBgColor
+    exif: buildExif, grid: buildGrid, idguide: buildIdGuide, bgcolor: buildBgColor,
+    deskew: buildDeskew
   };
   try {
     (builders[tool] || function () { app.textContent = '该工具正在开发中'; })(params);

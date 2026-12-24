@@ -27,6 +27,7 @@
  "index.html",
  "jpg-to-png/index.html",
  "jpg-to-webp/index.html",
+ "photo-deskew/index.html",
  "png-to-jpg/index.html",
  "png-to-webp/index.html",
  "privacy/index.html",
