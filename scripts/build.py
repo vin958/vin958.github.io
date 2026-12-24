@@ -48,14 +48,14 @@ CONTACT_EMAIL = (os.environ.get("CONTACT_EMAIL") or "24705064@qq.com").strip()
 TAGLINE = "免费在线图片工具，图片不上传"
 
 CATS = {
-    "compress": {"name": "图片压缩", "desc": "体积更小，画质看得见", "ico": "压", "hue": "#2563eb"},
-    "convert": {"name": "格式转换", "desc": "JPG / PNG / WebP 互转", "ico": "转", "hue": "#7c3aed"},
-    "resize": {"name": "改尺寸", "desc": "常用尺寸一键裁好", "ico": "寸", "hue": "#0891b2"},
-    "watermark": {"name": "加水印", "desc": "防盗图、加备注", "ico": "印", "hue": "#db2777"},
-    "qrcode": {"name": "二维码", "desc": "网址、文字转二维码", "ico": "码", "hue": "#059669"},
-    "base64": {"name": "Base64", "desc": "图片编码与本机互转", "ico": "64", "hue": "#d97706"},
-    "exif": {"name": "隐私清理", "desc": "查看与清除拍摄信息", "ico": "隐", "hue": "#475569"},
-    "grid": {"name": "切图", "desc": "九宫格一键切", "ico": "格", "hue": "#dc2626"},
+    "compress": {"name": "图片压缩", "desc": "体积更小，画质看得见", "ico": "压", "hue": "#2B5D8C"},
+    "convert": {"name": "格式转换", "desc": "JPG / PNG / WebP 互转", "ico": "转", "hue": "#6A4C93"},
+    "resize": {"name": "改尺寸", "desc": "常用尺寸一键裁好", "ico": "寸", "hue": "#0F7C8A"},
+    "watermark": {"name": "加水印", "desc": "防盗图、加备注", "ico": "印", "hue": "#B0446B"},
+    "qrcode": {"name": "二维码", "desc": "网址、文字转二维码", "ico": "码", "hue": "#2F7D5B"},
+    "base64": {"name": "Base64", "desc": "图片编码与本机互转", "ico": "64", "hue": "#A86A1F"},
+    "exif": {"name": "隐私清理", "desc": "查看与清除拍摄信息", "ico": "隐", "hue": "#4A5568"},
+    "grid": {"name": "切图", "desc": "九宫格一键切", "ico": "格", "hue": "#B5452F"},
 }
 CAT_ORDER = ["compress", "convert", "resize", "watermark", "qrcode", "base64", "exif", "grid"]
 
@@ -408,10 +408,11 @@ def head_html(title, desc, path, jsonld=None):
         '<html lang="zh-CN">',
         "<head>",
         '<meta charset="utf-8">',
-        '<meta name="viewport" content="width=device-width, initial-scale=1">',
+        '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
         f"<title>{esc(title)}</title>",
         f'<meta name="description" content="{esc(desc)}">',
-        '<meta name="theme-color" content="#2563eb">',
+        '<meta name="theme-color" content="#F4F3EE">',
+        '<meta name="color-scheme" content="light">',
         '<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">',
         '<link rel="stylesheet" href="/assets/style.css">',
     ]
@@ -450,21 +451,34 @@ LOGO_SVG = (
 
 
 def header_html():
+    nav = [("compress", "压缩"), ("convert", "格式转换"), ("resize", "改尺寸"), ("watermark", "加水印"),
+           ("qrcode", "二维码"), ("base64", "Base64"), ("exif", "去EXIF"), ("grid", "切图")]
+    nav_html = "".join(f'<a href="/#{cid}">{label}</a>' for cid, label in nav)
     return (
-        '<header class="site-header"><div class="container inner">'
+        '<header class="site-header"><div class="container header-inner">'
         f'<a class="logo" href="/">{LOGO_SVG}{SITE_NAME}</a>'
-        '<nav class="site-nav" aria-label="工具分类">'
-        f'<a href="/#compress">压缩</a><a href="/#convert">格式转换</a><a href="/#resize">改尺寸</a>'
-        f'<a href="/#watermark">加水印</a><a href="/#qrcode">二维码</a><a href="/#exif">去EXIF</a>'
-        "</nav></div></header>"
+        f'<nav class="site-nav" aria-label="工具分类">{nav_html}</nav>'
+        "</div></header>"
     )
 
 
 def footer_html():
+    tool_links = [("compress-image", "图片压缩"), ("convert-image", "格式转换"), ("id-photo-1inch", "一寸照片"),
+                  ("add-watermark", "加水印"), ("qrcode-generator", "二维码生成"), ("remove-exif", "去除 EXIF")]
+    more_links = [("compress-batch", "批量压缩"), ("grid-split", "九宫格切图")]
+    tools_html = "".join(f'<a href="/{slug}/">{label}</a>' for slug, label in tool_links)
+    more_html = "".join(f'<a href="/{slug}/">{label}</a>' for slug, label in more_links)
     return (
-        '<footer class="site-footer"><div class="container inner">'
-        f'<div>© 2026 {SITE_NAME} · 所有图片均在浏览器本地处理，不上传服务器</div>'
-        f'<div><a href="/about/">关于</a><a href="/privacy/">隐私说明</a><a href="mailto:{esc(CONTACT_EMAIL)}">联系</a></div>'
+        '<footer class="site-footer"><div class="container">'
+        '<div class="foot-grid">'
+        f'<div class="foot-brand"><a class="logo" href="/">{LOGO_SVG}{SITE_NAME}</a>'
+        "<p>所有图片都在你的浏览器本地处理，不上传服务器。免费、免注册、无次数限制。</p></div>"
+        f'<div class="foot-col"><b>常用工具</b>{tools_html}</div>'
+        f'<div class="foot-col"><b>更多</b>{more_html}<a href="/about/">关于我们</a><a href="/privacy/">隐私说明</a>'
+        f'<a href="mailto:{esc(CONTACT_EMAIL)}">联系邮箱</a></div>'
+        "</div>"
+        f'<div class="foot-bottom"><span>© 2026 {SITE_NAME} · 图片本地处理，不上传服务器</span>'
+        f'<span>联系：<a href="mailto:{esc(CONTACT_EMAIL)}" style="color:inherit">{esc(CONTACT_EMAIL)}</a></span></div>'
         "</div></footer>"
     )
 
@@ -492,7 +506,13 @@ def render_tool_page(pg):
     same_cat = [x for x in PAGES if x["cat"] == pg["cat"] and x["slug"] != pg["slug"]]
     others = [x for x in PAGES if x["cat"] != pg["cat"]][:6]
     related = (same_cat + others)[:10]
-    related_html = "".join(f'<a href="/{x["slug"]}/">{esc(x["name"])}</a>' for x in related)
+    related_html = "".join(
+        f'<a href="/{x["slug"]}/"><span class="side-ico" style="color:{CATS[x["cat"]]["hue"]};background:color-mix(in srgb,{CATS[x["cat"]]["hue"]} 13%,#fff)">{CATS[x["cat"]]["ico"]}</span>{esc(x["name"])}</a>'
+        for x in related
+    )
+    LOCK_SVG = ('<span class="sp-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+                'stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="9" rx="2"/>'
+                '<path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></span>')
 
     jsonld = {
         "@context": "https://schema.org",
@@ -518,6 +538,8 @@ def render_tool_page(pg):
         "<body data-tool=\"" + pg["tool"] + "\" data-params='" + esc(json.dumps(pg["params"], ensure_ascii=False)) + "'>",
         header_html(),
         '<main class="container">',
+        '<div class="tool-layout">',
+        '<div class="tool-main">',
         '<section class="page-head">',
         (f'<div class="crumb"><a href="/">首页</a> / {esc(pg["name"])}</div>' if cat["name"] == pg["name"] else
          f'<div class="crumb"><a href="/">首页</a> / <a href="/#{pg["cat"]}">{cat["name"]}</a> / {esc(pg["name"])}</div>'),
@@ -532,7 +554,13 @@ def render_tool_page(pg):
         f'<h2>常见问题</h2><div class="faq">{faq_html}</div>',
         "</article>",
         ad_slot("bottom"),
-        f'<section class="related"><h2>相关工具</h2><div class="related-list">{related_html}</div></section>',
+        "</div>",
+        '<aside class="tool-side">',
+        f'<section class="side-card related"><h2>相关工具</h2><div class="side-links">{related_html}</div></section>',
+        f'<div class="side-card side-privacy">{LOCK_SVG}<div><b>图片不会离开你的设备</b>'
+        f'<p>所有处理都在浏览器本地完成，不上传服务器。<a href="/privacy/">了解隐私说明</a></p></div></div>',
+        "</aside>",
+        "</div>",
         "</main>",
         footer_html(),
         f'<script type="application/ld+json">{json.dumps(faq_ld, ensure_ascii=False)}</script>',
@@ -544,22 +572,61 @@ def render_tool_page(pg):
 
 
 def card_html(pg):
+    c = CATS[pg["cat"]]
+    key = f'{pg["name"]} {pg["short"]} {pg["slug"]} {c["name"]}'
     return (
-        f'<a class="tool-card" href="/{pg["slug"]}/">'
-        f'<span class="tool-ico">{CATS[pg["cat"]]["ico"]}</span>'
+        f'<a class="tool-card" href="/{pg["slug"]}/" style="--cat:{c["hue"]}" data-k="{esc(key)}">'
+        f'<span class="tool-ico">{c["ico"]}</span>'
         f'<span class="tc-body"><b>{esc(pg["name"])}</b><span>{esc(pg["short"])}</span></span>'
         "</a>"
     )
+
+
+HOME_SEARCH_JS = """<script>
+(function () {
+  var input = document.getElementById('toolSearch');
+  if (!input) return;
+  var cards = Array.prototype.slice.call(document.querySelectorAll('.tool-card'));
+  var sections = Array.prototype.slice.call(document.querySelectorAll('.cat-section'));
+  var empty = document.getElementById('searchEmpty');
+  var clear = document.getElementById('searchClear');
+  function apply() {
+    var q = input.value.trim().toLowerCase();
+    var total = 0;
+    cards.forEach(function (c) {
+      var hit = !q || (c.getAttribute('data-k') || '').toLowerCase().indexOf(q) > -1;
+      if (hit) { c.removeAttribute('hidden'); total++; } else { c.setAttribute('hidden', ''); }
+    });
+    sections.forEach(function (s) {
+      if (s.querySelector('.tool-card:not([hidden])')) { s.removeAttribute('hidden'); } else { s.setAttribute('hidden', ''); }
+    });
+    if (empty) { if (total > 0) { empty.setAttribute('hidden', ''); } else { empty.removeAttribute('hidden'); } }
+    if (clear) { if (q) { clear.removeAttribute('hidden'); } else { clear.setAttribute('hidden', ''); } }
+  }
+  input.addEventListener('input', apply);
+  input.addEventListener('search', apply);
+  input.addEventListener('keydown', function (e) { if (e.key === 'Escape') { input.value = ''; apply(); } });
+  if (clear) clear.addEventListener('click', function () { input.value = ''; apply(); input.focus(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === '/' && document.activeElement !== input && !/INPUT|TEXTAREA|SELECT/.test((document.activeElement || {}).tagName || '')) {
+      e.preventDefault(); input.focus();
+    }
+  });
+})();
+</script>"""
 
 
 def render_home():
     sections = []
     for cid in CAT_ORDER:
         c = CATS[cid]
-        cards = "".join(card_html(pg) for pg in PAGES if pg["cat"] == cid)
+        items = [pg for pg in PAGES if pg["cat"] == cid]
+        cards = "".join(card_html(pg) for pg in items)
         sections.append(
-            f'<h2 class="section-title" id="{cid}">{c["name"]}<small>{esc(c["desc"])}</small></h2>'
-            f'<div class="tool-grid">{cards}</div>'
+            f'<section class="cat-section" id="{cid}" style="--cat:{c["hue"]}">'
+            f'<div class="cat-head"><h2>{c["name"]}</h2><small>{esc(c["desc"])}</small>'
+            f'<span class="cat-count">{len(items)} 个工具</span></div>'
+            f'<div class="tool-grid">{cards}</div></section>'
         )
     sections_html = "\n".join(sections)
     home_desc = "图小盒是免费在线图片工具箱：图片压缩、JPG/PNG/WebP 互转、改尺寸、加水印、二维码生成、Base64、去 EXIF、九宫格切图。全部在浏览器本地处理，图片不上传，免注册无限次。"
@@ -574,13 +641,37 @@ def render_home():
 {header_html()}
 <main class="container">
   <section class="hero">
-    <h1>免费在线图片工具，全部在本地处理</h1>
-    <p class="lede">压缩、格式转换、改尺寸、加水印、二维码、去 EXIF、九宫格切图——打开网页就能用，不用注册，<strong>图片不会被上传到任何服务器</strong>。</p>
-    <div class="hero-badges"><span class="pill"><i></i>本地处理，不上传</span><span class="pill"><i></i>免注册，无次数限制</span><span class="pill"><i></i>支持批量与 ZIP 打包</span></div>
+    <div class="hero-copy">
+      <span class="hero-kicker">图片工具箱 · 本地处理</span>
+      <h1>免费在线图片工具，<em>全部在本地处理</em></h1>
+      <p class="lede">压缩、格式转换、改尺寸、加水印、二维码、去 EXIF、九宫格切图——打开网页就能用，不用注册，<strong>图片不会被上传到任何服务器</strong>。</p>
+      <form class="hero-search" id="heroSearchForm" role="search" onsubmit="return false">
+        <label class="search-box" for="toolSearch">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+          <input id="toolSearch" type="search" placeholder="搜索工具：压缩 / 一寸照 / 去 EXIF / 二维码" autocomplete="off" enterkeyhint="search" aria-label="搜索工具">
+          <button type="button" class="search-clear" id="searchClear" hidden aria-label="清空搜索">×</button>
+        </label>
+      </form>
+      <div class="hero-badges"><span class="pill"><i></i>本地处理，不上传</span><span class="pill"><i></i>免注册，无次数限制</span><span class="pill"><i></i>支持批量与 ZIP 打包</span></div>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="art-card">
+        <div class="art-file">身份证扫描件.png</div>
+        <div class="art-mock"><div class="art-thumb"></div><div class="art-bars"><i></i><i style="width:64%"></i></div></div>
+        <div class="art-progress"><span></span></div>
+        <div class="art-stats"><div><b>659 KB</b><small>原始大小</small></div><span class="art-arrow">→</span><div><b class="ok">98 KB</b><small>压缩后 · -85%</small></div></div>
+      </div>
+      <span class="art-chip art-chip-a">本地处理，不上传</span>
+      <span class="art-chip art-chip-b">JPG ⇄ PNG ⇄ WebP</span>
+    </div>
   </section>
   {ad_slot("home")}
   {sections_html}
-  <article class="content" style="margin-top:40px">
+  <div class="search-empty" id="searchEmpty" hidden>
+    <b>没有找到匹配的工具</b>
+    <p>换个关键词试试，比如「压缩」「一寸」「水印」「二维码」。</p>
+  </div>
+  <article class="content home-about">
     <h2>为什么图片要放在本地处理？</h2>
     <p>大多数在线图片工具需要先把文件上传到服务器，处理完再下载。图小盒把这些步骤全部搬进浏览器：用 Canvas 和 Web Worker 在你的电脑、手机上直接完成压缩与转换。这意味着速度更快、没有排队，也没有次数限制，更重要的是——身份证、合同、证件照这类敏感图片不会离开你的设备。</p>
     <h2>常用工具推荐</h2>
@@ -598,6 +689,7 @@ def render_home():
   </article>
 </main>
 {footer_html()}
+{HOME_SEARCH_JS}
 <script type="application/ld+json">{json.dumps(jsonld, ensure_ascii=False)}</script>
 </body></html>"""
     return head_html(f"{SITE_NAME} · {TAGLINE}", home_desc, "/", None) + "\n" + body
@@ -608,13 +700,13 @@ def render_simple(slug, title, h1, paragraphs, desc, related_links=True):
     body_html = "".join(f"<p>{x}</p>" for x in paragraphs)
     links = ""
     if related_links:
-        links = '<section class="related"><h2>开始使用工具</h2><div class="related-list">' + \
-                "".join(f'<a href="/{pg["slug"]}/">{esc(pg["name"])}</a>' for pg in PAGES[:10]) + "</div></section>"
+        links = '<div class="related"><h2>开始使用工具</h2><div class="related-list">' + \
+                "".join(f'<a href="/{pg["slug"]}/">{esc(pg["name"])}</a>' for pg in PAGES[:10]) + "</div></div>"
     html_doc = "\n".join([
         head_html(f"{title} - {SITE_NAME}", desc, path),
         "<body>",
         header_html(),
-        '<main class="container">',
+        '<main class="container narrow">',
         f'<section class="page-head"><div class="crumb"><a href="/">首页</a> / {esc(title)}</div><h1>{h1}</h1></section>',
         f'<article class="content">{body_html}{links}</article>',
         "</main>",
@@ -712,8 +804,7 @@ def main():
     write("404.html", "\n".join([
         head_html(f"页面不存在 - {SITE_NAME}", "页面不存在", "/404.html"),
         "<body>", header_html(),
-        '<main class="container"><section class="page-head"><h1>页面走丢了</h1><p class="lede">你访问的页面不存在或已移动，去首页看看所有工具吧。</p></section>'
-        '<p><a class="btn btn-primary" href="/">返回首页</a></p></main>',
+        '<main class="container narrow"><section class="page-head notfound"><h1>页面走丢了</h1><p class="lede">你访问的页面不存在或已移动，去首页看看所有工具吧。</p><p style="margin-top:20px"><a class="btn btn-primary" href="/">返回首页</a></p></section></main>',
         footer_html(), "</body></html>",
     ]))
 
