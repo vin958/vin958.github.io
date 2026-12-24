@@ -56,7 +56,7 @@ CATS = {
     "base64": {"name": "Base64", "desc": "图片编码与本机互转", "ico": "64", "hue": "#A86A1F"},
     "exif": {"name": "隐私清理", "desc": "查看与清除拍摄信息", "ico": "隐", "hue": "#4A5568"},
     "grid": {"name": "切图", "desc": "九宫格一键切", "ico": "格", "hue": "#B5452F"},
-    "idphoto": {"name": "证件照", "desc": "规格图例与换底色", "ico": "证", "hue": "#7B3FA0"},
+    "idphoto": {"name": "证件照", "desc": "工作台、规格图例与换底色", "ico": "证", "hue": "#7B3FA0"},
 }
 CAT_ORDER = ["compress", "convert", "resize", "idphoto", "watermark", "qrcode", "base64", "exif", "grid"]
 
@@ -69,6 +69,7 @@ STEPS = {
     "base64": ["选择图片或粘贴编码", "查看 / 复制结果", "下载或按提示使用"],
     "exif": ["选择一张图片", "查看或清理拍摄信息", "下载处理后的图片"],
     "grid": ["选择一张图片", "选择切分方式（3×3 等）", "逐张或打包下载"],
+    "studio": ["打开一张正面免冠照片", "左侧选换底色、改尺寸或美化，右上切换排版照", "拖动或缩放调整位置，点保存下载照片"],
     "idguide": ["选择证件类型，查看尺寸与比例图例", "上传已有照片，对照参考线检查比例与背景", "按提示裁剪或换底色后，再对照要求确认"],
     "bgcolor": ["选择证件规格与背景颜色", "上传证件照，自动识别背景并换色", "微调容差后下载，按规格尺寸输出"],
 }
@@ -105,6 +106,12 @@ TOOL_FAQ = {
     "grid": [
         ("为什么切成正方形了？", "朋友圈、小红书的多图排版按正方形展示，工具会取画面中央的正方形区域再切分，保证每张比例一致。"),
         ("发出去顺序会乱吗？", "按文件名末尾的 1-9 顺序选择上传即可，朋友圈会按选择顺序排列。"),
+    ],
+    "studio": [
+        ("证件照工作台和「证件照换底色」有什么区别？", "工作台把换底色、改尺寸、美化、排版照放在同一块画布上，支持 40 多种报名规格和 5 寸 / 6 寸相纸排版；换底色页更适合只需要换颜色、按单个证件规格导出的场景，两者都在浏览器本地处理。"),
+        ("保存的文件符合报名系统要求吗？", "工作台会按所选规格输出像素，并在 JPEG 中写入打印分辨率（身份证 350 dpi，其余常用规格 300 dpi）。能否通过审核还取决于拍摄质量、头部比例、着装和底色，请以受理机关或报名系统公告为准。"),
+        ("支持手机和平板吗？", "支持。手机上功能栏变为横向标签，点击“换底色 / 改尺寸 / 美化 / 排版照”会从底部弹出设置面板，选好后自动收起；画布拖动、缩放都能用手指操作。"),
+        ("会加水印或上传照片吗？", "不会。所有处理都在浏览器本地完成，保存的照片不带任何水印，原图也不会被修改。"),
     ],
     "idguide": [
         ("这些规格是官方标准吗？", "页面规格整理自公开的行业标准与政府办事指南：居民身份证依据 GA/T 461—2019，护照与港澳台通行证依据国家移民管理局《出入境证件相片照相指引》，结婚证、离婚证依据民政部《婚姻登记工作规范》与各地婚姻登记证件照规范。各地受理窗口执行细节可能略有差异，办理前建议再和受理机关确认。"),
@@ -409,6 +416,32 @@ P.append(dict(
 
 
 P.append(dict(
+    slug="id-photo-studio", cat="idphoto", tool="studio", params={}, layout="studio",
+    name="证件照工作台", short="换底色 / 改尺寸 / 美化 / 排版照",
+    h1="证件照工作台：换底色、改尺寸、美化、排版照一站式制作",
+    title="证件照工作台_证件照换底色/改尺寸/排版照在线制作 - 图小盒",
+    desc="在线证件照工作台：一寸、二寸、身份证、护照、结婚证等 40 多种规格模板，白底/蓝底/红底与渐变一键换底色，亮度对比度精修，5 寸 / 6 寸相纸排版，浏览器本地处理不上传。",
+    lede="打开一张照片，在同一个工作台里换底色、按报名规格裁剪、轻度精修，还能排成 5 寸 / 6 寸相纸整版。照片不上传，保存无水印。",
+    body="""<p>证件照工作台把做证件照最常用的四件事放到同一块画布上：换底色、改尺寸、美化、排版照。左侧选工具，中间实时预览，右上角一键保存；所有处理都在浏览器本地完成，适合处理身份证、护照、结婚证这类敏感照片。</p>
+<h2>换底色：白底、蓝底、红底与渐变</h2>
+<p>内置纯白、天蓝、证件蓝、纯红、藏青等常用底色，也有 6 种渐变和自定义取色。背景识别只替换与照片边缘相连、颜色接近的区域，并在发丝边缘做软透明与去色边处理；如果浅色衣服被误换，可以调低“颜色容差”，或点击“点击照片取色”在照片背景上重新取样。</p>
+<h2>改尺寸：40 多种报名规格</h2>
+<p>按普通寸照、近期热门、学历考试、公务员、医药卫生、职业资格、IT 认证、身份证件、旅游签证、图像采集分类整理了一寸、二寸、身份证 358×441（350 dpi）、护照 / 港澳台通行证 390×567、结婚证 626×413、离婚证 413×626 等常用规格；也可以自定义宽高（像素 / 毫米 / 英寸）并保存为“我的尺寸”。选中规格后画布按对应比例裁剪，保存时自动写入 DPI。</p>
+<h2>美化与排版照</h2>
+<p>“一键精修”只做轻度提亮、增加对比与饱和度，不改变脸型和五官；“排版照”支持 5 寸、6 寸相纸和自定义相纸，自动计算行列（5 寸相纸排一寸照为 4 × 2 共 8 张），输出 300 dpi 整版 JPG，可直接送冲印。</p>
+<h2>操作方式</h2>
+<ul>
+<li>在画布内拖动调整人物位置，滚轮或右下角 ± 缩放，双击画布复位；按住“对比原图”可以查看未处理的照片。</li>
+<li>所有处理在浏览器本地完成，保存的照片不带水印，原图不会被修改；手机上功能栏变为横向标签，设置面板从底部弹出。</li>
+</ul>
+<p>不确定某个证件对头部比例、背景色或文件大小的要求，可以先看 <a href="/id-photo-specs/">证件照规格图例</a> 对照参考线自检；只需要简单换底色也可以用 <a href="/id-photo-bg-color/">证件照换底色</a>。</p>""",
+    faqs=[
+        ("工作台支持哪些证件规格？", "覆盖一寸、小一寸、大一寸、二寸、小二寸、大二寸等普通寸照，以及身份证、社保卡、护照、港澳台通行证、结婚证、离婚证、教师资格证、公务员考试、医师/护士资格、计算机等级考试、英语四六级、普通话、泰国/新加坡/申根/美国签证、大学生图像采集等 40 多种规格；也可以自定义宽高。"),
+        ("换底色后背景边缘自然吗？", "工具会先识别与画面边缘相连的背景区域，对人物边缘按颜色差异做软透明，并把旧背景残留在发丝上的颜色去掉，再合成新底色。背景越干净、衣服与背景反差越大，效果越好。"),
+    ],
+))
+
+P.append(dict(
     slug="id-photo-specs", cat="idphoto", tool="idguide", params={"doc": "idcard"},
     name="证件照规格图例", short="身份证 / 护照 / 通行证 / 结婚证",
     h1="证件照规格图例：身份证、护照、港澳台通行证、结婚证照片要求",
@@ -538,7 +571,7 @@ def header_html():
 
 
 def footer_html():
-    tool_links = [("compress-image", "图片压缩"), ("convert-image", "格式转换"), ("id-photo-bg-color", "证件照换底色"),
+    tool_links = [("compress-image", "图片压缩"), ("convert-image", "格式转换"), ("id-photo-studio", "证件照工作台"), ("id-photo-bg-color", "证件照换底色"),
                   ("id-photo-specs", "证件照规格图例"), ("add-watermark", "加水印"), ("qrcode-generator", "二维码生成"), ("remove-exif", "去除 EXIF")]
     more_links = [("compress-batch", "批量压缩"), ("grid-split", "九宫格切图"), ("id-photo-1inch", "一寸照片")]
     tools_html = "".join(f'<a href="/{slug}/">{label}</a>' for slug, label in tool_links)
@@ -570,6 +603,53 @@ def ad_slot(name="mid"):
 
 
 # ---------------------------------------------------------------- 页面渲染
+def render_studio_page(pg):
+    """证件照工作台：全屏编辑器（studio.js 渲染）+ 页面下方说明与 FAQ（利于搜素与查阅）。"""
+    path = f"/{pg['slug']}/"
+    faqs = list(pg.get("faqs", [])) + TOOL_FAQ.get("studio", [])
+    faq_html = "".join(f'<details><summary>{esc(q)}</summary><p>{a}</p></details>' for q, a in faqs)
+    steps_html = "".join(f"<li>{esc(x)}</li>" for x in STEPS["studio"])
+    jsonld = {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": pg["name"] + " - " + SITE_NAME,
+        "url": (SITE_URL + path) if SITE_URL else path,
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Any (Web Browser)",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "CNY"},
+        "description": pg["desc"],
+    }
+    faq_ld = {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a.replace("<p>", "").replace("</p>", "")}}
+            for q, a in faqs
+        ],
+    }
+    return "\n".join([
+        head_html(pg["title"], pg["desc"], path, jsonld),
+        '<body class="studio-page">',
+        '<div id="studioApp" class="studio-shell"></div>',
+        '<noscript><p style="padding:16px 20px;text-align:center">证件照工作台需要启用 JavaScript 才能运行，也可以先使用 <a href="/id-photo-bg-color/">证件照换底色</a> 或 <a href="/resize-image/">图片改尺寸</a>。</p></noscript>',
+        '<article class="studio-guide"><div class="container">',
+        f'<div class="crumb"><a href="/">首页</a> / <a href="/#idphoto">证件照</a> / {esc(pg["name"])}</div>',
+        f'<h1>{esc(pg["h1"])}</h1>',
+        f'<p class="lede">{esc(pg["lede"])}</p>',
+        '<div class="content">',
+        pg["body"],
+        f'<h2>使用方法</h2><ol class="steps">{steps_html}</ol>',
+        f'<h2>常见问题</h2><div class="faq">{faq_html}</div>',
+        '</div>',
+        '</div></article>',
+        footer_html(),
+        f'<script type="application/ld+json">{json.dumps(faq_ld, ensure_ascii=False)}</script>',
+        '<script src="/assets/engine.js"></script>',
+        '<script src="/assets/studio.js"></script>',
+        '</body></html>',
+    ])
+
+
 def render_tool_page(pg):
     cat = CATS[pg["cat"]]
     path = f"/{pg['slug']}/"
@@ -704,7 +784,7 @@ def render_home():
             f'<div class="tool-grid">{cards}</div></section>'
         )
     sections_html = "\n".join(sections)
-    home_desc = "图小盒是免费在线图片工具箱：图片压缩、JPG/PNG/WebP 互转、改尺寸、证件照规格图例与换底色、加水印、二维码生成、Base64、去 EXIF、九宫格切图。全部在浏览器本地处理，图片不上传，免注册无限次。"
+    home_desc = "图小盒是免费在线图片工具箱：图片压缩、JPG/PNG/WebP 互转、改尺寸、证件照工作台（换底色/改尺寸/排版照）、证件照规格图例、加水印、二维码生成、Base64、去 EXIF、九宫格切图。全部在浏览器本地处理，图片不上传，免注册无限次。"
     jsonld = {
         "@context": "https://schema.org",
         "@type": "WebSite",
@@ -719,11 +799,11 @@ def render_home():
     <div class="hero-copy">
       <span class="hero-kicker">图片工具箱 · 本地处理</span>
       <h1>免费在线图片工具，<em>全部在本地处理</em></h1>
-      <p class="lede">压缩、格式转换、改尺寸、证件照换底色、加水印、二维码、去 EXIF、九宫格切图——打开网页就能用，不用注册，<strong>图片不会被上传到任何服务器</strong>。</p>
+      <p class="lede">压缩、格式转换、改尺寸、证件照工作台、加水印、二维码、去 EXIF、九宫格切图——打开网页就能用，不用注册，<strong>图片不会被上传到任何服务器</strong>。</p>
       <form class="hero-search" id="heroSearchForm" role="search" onsubmit="return false">
         <label class="search-box" for="toolSearch">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-          <input id="toolSearch" type="search" placeholder="搜索工具：压缩 / 证件照 / 换底色 / 二维码" autocomplete="off" enterkeyhint="search" aria-label="搜索工具">
+          <input id="toolSearch" type="search" placeholder="搜索工具：压缩 / 证件照 / 换底色 / 排版照" autocomplete="off" enterkeyhint="search" aria-label="搜索工具">
           <button type="button" class="search-clear" id="searchClear" hidden aria-label="清空搜索">×</button>
         </label>
       </form>
@@ -751,7 +831,7 @@ def render_home():
     <p>大多数在线图片工具需要先把文件上传到服务器，处理完再下载。图小盒把这些步骤全部搬进浏览器：用 Canvas 和 Web Worker 在你的电脑、手机上直接完成压缩与转换。这意味着速度更快、没有排队，也没有次数限制，更重要的是——身份证、合同、证件照这类敏感图片不会离开你的设备。</p>
     <h2>常用工具推荐</h2>
     <ul>
-      <li>证件照 / 报名系统限尺寸：<a href="/id-photo-specs/">证件照规格图例</a>、<a href="/id-photo-bg-color/">证件照换底色</a>、<a href="/id-photo-1inch/">一寸照片 295×413</a>、<a href="/compress-to-200kb/">压缩到 200KB</a></li>
+      <li>证件照 / 报名系统限尺寸：<a href="/id-photo-studio/">证件照工作台</a>、<a href="/id-photo-specs/">证件照规格图例</a>、<a href="/id-photo-bg-color/">证件照换底色</a>、<a href="/id-photo-1inch/">一寸照片 295×413</a>、<a href="/compress-to-200kb/">压缩到 200KB</a></li>
       <li>发图前保护隐私：<a href="/remove-exif/">去除 EXIF 定位</a>、<a href="/id-card-watermark/">身份证照片加水印</a></li>
       <li>做网站 / 文章配图：<a href="/jpg-to-webp/">JPG 转 WebP</a>、<a href="/compress-image/">图片压缩</a>、<a href="/xiaohongshu-cover/">小红书封面</a></li>
     </ul>
@@ -853,14 +933,17 @@ def main():
     write("index.html", render_home())
     # 工具页
     for pg in PAGES:
-        write(f"{pg['slug']}/index.html", render_tool_page(pg))
+        if pg.get("layout") == "studio":
+            write(f"{pg['slug']}/index.html", render_studio_page(pg))
+        else:
+            write(f"{pg['slug']}/index.html", render_tool_page(pg))
     # 关于 / 隐私
     write("about/index.html", render_simple(
         "about", "关于图小盒", "关于图小盒",
         [
             f"图小盒（{SITE_EN}）是一个免费的在线图片工具箱：所有功能都在浏览器本地完成，图片不会被上传到任何服务器。",
             "我们相信“工具应该即开即用”。所以这里没有强制注册、没有下载客户端、没有每日次数限制，也没有导出水印。",
-            "目前提供的工具包括：图片压缩、格式转换、尺寸调整、证件照规格图例与换底色、证件照/封面尺寸、加水印、二维码生成、Base64 编码、EXIF 查看与清除、九宫格切图。",
+            "目前提供的工具包括：图片压缩、格式转换、尺寸调整、证件照工作台（换底色 / 改尺寸 / 美化 / 排版照）、证件照规格图例与换底色、证件照/封面尺寸、加水印、二维码生成、Base64 编码、EXIF 查看与清除、九宫格切图。",
             f"如果你有建议或合作意向，欢迎联系：{CONTACT_EMAIL}",
         ],
         "关于图小盒：免费在线图片工具箱，全部在浏览器本地处理，图片不上传。",
@@ -868,7 +951,7 @@ def main():
     write("privacy/index.html", render_simple(
         "privacy", "隐私说明", "隐私说明",
         [
-            "图小盒的核心原则只有一条：你的图片不会被上传。所有图片处理（压缩、格式转换、尺寸裁剪、证件照换底色与规格自检、加水印、EXIF 读取与清除、Base64 编解码、九宫格切图、二维码生成）都在你自己的浏览器中完成，文件不会发送到我们的服务器，也不会被保存。",
+            "图小盒的核心原则只有一条：你的图片不会被上传。所有图片处理（压缩、格式转换、尺寸裁剪、证件照工作台、证件照换底色与规格自检、加水印、EXIF 读取与清除、Base64 编解码、九宫格切图、二维码生成）都在你自己的浏览器中完成，文件不会发送到我们的服务器，也不会被保存。",
             "本网站不设置登录、不收集姓名手机号。页面可能使用第三方统计（如 Cloudflare Web Analytics）与广告服务（如 Google AdSense）：这些第三方可能通过 Cookie 收集访问量、浏览器类型、粗略地区等匿名信息，用于统计与展示广告，其数据处理受对应第三方的隐私政策约束。",
             "页面内使用的二维码生成、九宫格切图等开源库从公共 CDN（jsDelivr）加载，加载时会建立网络连接，这属于正常的静态资源访问。",
             f"如有隐私相关疑问，请联系：{CONTACT_EMAIL}。",

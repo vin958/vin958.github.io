@@ -2,7 +2,7 @@
 
 **线上地址：<https://vin958.github.io/>**（GitHub Pages 托管，仓库 `vin958/vin958.github.io`，免费、无需服务器）
 
-- **39 个可用的工具落地页** + 首页 + 关于/隐私/404，全部纯静态（无后端、无数据库、无服务器费用）
+- **40 个可用的工具落地页** + 首页 + 关于/隐私/404，全部纯静态（无后端、无数据库、无服务器费用）
 - 所有功能在浏览器本地完成，**图片不上传**（差异点，也是文案主打卖点）
 - 自带 SEO 结构：每页独立 title / description / canonical / JSON-LD（WebApplication + FAQPage）/ 相关工具内链 / sitemap / robots
 - 自带自动化：GitHub Actions 每周一 10:15 从关键词队列扩页 → 重建站点 → 自动提交推送 → GitHub Pages 自动部署 → 向 IndexNow / 百度推送 URL
@@ -117,14 +117,14 @@ git add -A && git commit -m "update" && git push      # 推送后 1 分钟内 Pa
 
 自动扩页的规矩：**只扩展“同一工具 + 不同参数”的页面**（例如压缩到 300KB、小一寸 260×378）——每页都是真正能用的功能页，不是凑字数的空壳；不要在队列里塞没有对应功能的词，否则会被搜索引擎当垃圾页。
 
-## 六、现有工具与页面清单（39 个工具页）
+## 六、现有工具与页面清单（40 个工具页）
 
 | 分类 | 页面（URL 目录） |
 | --- | --- |
 | 图片压缩 | `compress-image` 综合压缩 · `compress-jpg` · `compress-png` · `compress-to-100kb` / `200kb` / `300kb` / `500kb` / `1mb` · `compress-to-50kb` · `compress-batch` 批量 |
 | 格式转换 | `convert-image` · `jpg-to-png` · `png-to-jpg` · `webp-to-jpg` · `jpg-to-webp` · `png-to-webp` · `webp-to-png` |
 | 改尺寸 | `resize-image` · `id-photo-1inch`(295×413) · `id-photo-2inch`(413×579) · `xiaohongshu-cover`(1080×1440) · `wechat-cover`(900×383) · `taobao-main-image`(800×800) |
-| 证件照 | `id-photo-specs` 身份证/护照/港澳台通行证/结婚离婚证规格图例 + 上传自检 · `id-photo-bg-color` 白/蓝/红等底色在线更换，可按证件规格裁剪并写入 DPI |
+| 证件照 | `id-photo-studio` 全屏证件照工作台（换底色/改尺寸/美化/排版照一站式）· `id-photo-specs` 身份证/护照/港澳台通行证/结婚离婚证规格图例 + 上传自检 · `id-photo-bg-color` 白/蓝/红等底色在线更换，可按证件规格裁剪并写入 DPI |
 | 加水印 | `add-watermark` · `watermark-batch` 平铺批量 · `id-card-watermark` 身份证防冒用 |
 | 二维码 | `qrcode-generator` · `qrcode-url` |
 | Base64 | `image-to-base64` · `base64-to-image` |
