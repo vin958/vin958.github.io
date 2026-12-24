@@ -652,11 +652,723 @@
     ));
   }
 
+/* ============================================================
+   * 8. 证件照规格图例（idguide）
+   * ============================================================ */
+  var TRAVEL_POINTS = [
+    '6 个月内近照，正面免冠，表情自然、双眼睁开、双唇自然闭合，全部面部特征清晰',
+    '不穿白色或浅色衣服（建议深色有领上衣）；不戴帽子、头巾等头饰（宗教原因且不遮挡面部除外）',
+    '五官清晰、双耳露出，头发不遮挡眉毛；不戴耳环项链等饰品',
+    '常戴眼镜者可配戴，镜片不得有色、不得反光，镜框不得遮挡眼睛或造成阴影',
+    '背景均匀白色（部分受理窗口接受淡蓝色 / 浅灰色，以当地为准），无阴影、无边框',
+    '不得使用合成照、翻拍纸质照片；不建议美颜或修图改变外貌'
+  ];
+  function travelDoc(key, name, tab) {
+    return {
+      key: key, name: name, tab: tab,
+      w: 390, h: 567, mmW: 33, mmH: 48, dpi: 300,
+      bg: '#ffffff', bgLabel: '白底', bgGroups: ['white', 'lightblue'],
+      bgNote: '均匀白色（部分窗口接受淡蓝色 / 浅灰色，以当地为准）',
+      format: 'JPEG，24 位真彩色，300 dpi',
+      fileText: '一般 30–80 KB',
+      fileMin: 30, fileMax: 80,
+      headText: '头部宽度 15–22 mm（脸部 189–283 px）；头部长度 28–33 mm（354–402 px）；头顶发际距上边 25–45 px；瞳孔距 82–118 px',
+      source: '国家移民管理局《出入境证件相片照相指引》及出入境证件数字相片技术标准',
+      points: TRAVEL_POINTS,
+      guide: { faceW: [189, 283], top: [25, 45], eye: [152, 246], headLen: [354, 402], hairTop: 35, topLabel: '头顶发际距上边 25–45 px', eyeLabel: '眼睛距上边 152–246 px（儿童 152–293 px）' },
+      sil: { kind: 'single', headTop: 35, headBottom: 405, halfW: 118 },
+      preset: { size: [390, 567], bg: '#ffffff', quality: 85, dpi: 300 }
+    };
+  }
+  var DOCS = {
+    idcard: {
+      key: 'idcard', name: '居民身份证', tab: '身份证',
+      w: 358, h: 441, mmW: 26, mmH: 32, dpi: 350,
+      bg: '#ffffff', bgLabel: '白底', bgGroups: ['white'],
+      bgNote: '纯白背景，无边框',
+      format: 'JPEG（压缩品质因子 70），24 位真彩色',
+      fileText: '一般 14–20 KB（部分受理系统放宽至 30 KB 以内）',
+      fileMin: 14, fileMax: 30,
+      headText: '脸部宽 207 ± 14 px；头顶发际距上边 7–21 px；眼睛距下边沿 ≥ 207 px',
+      source: 'GA/T 461—2019《居民身份证制证用数字相片技术要求》',
+      points: [
+        '近期彩色正面免冠头像，人像水平居中，神态自然、无明显畸变',
+        '白色背景、无边框；不穿制式服装',
+        '不穿白色或浅色上衣；不化浓妆、不染彩发、不佩戴耳环项链',
+        '头发整理整齐、露出双耳，刘海不遮挡眉毛；常戴眼镜者应配戴眼镜',
+        '不得对人像进行改变外貌的修饰、美化或合成'
+      ],
+      guide: { faceW: [193, 221], top: [7, 21], eye: [234, 234], topLabel: '头顶发际距上边 7–21 px', eyeLabel: '眼睛线：距下边沿 ≥ 207 px' },
+      sil: { kind: 'single', headTop: 16, headBottom: 402, halfW: 104 },
+      preset: { size: [358, 441], bg: '#ffffff', quality: 70, dpi: 350 }
+    },
+    passport: travelDoc('passport', '普通护照', '护照'),
+    hkmo: travelDoc('hkmo', '往来港澳通行证', '港澳通行证'),
+    tw: travelDoc('tw', '往来台湾通行证', '台湾通行证'),
+    marriage: {
+      key: 'marriage', name: '结婚证（结婚登记合影）', tab: '结婚证',
+      w: 626, h: 413, mmW: 53, mmH: 35, dpi: 300,
+      bg: '#ff0000', bgLabel: '红底', bgGroups: ['red'],
+      bgNote: '单一红色背景（各地婚姻登记机关普遍要求红底）',
+      format: 'JPEG（纸质照片按 53 × 35 mm 冲印；300 dpi 约 626 × 413 px）',
+      fileText: '官方未限制电子文件大小；现场提交纸质 2 寸合影照片 3 张',
+      fileMin: 0, fileMax: 0,
+      headText: '双人近期半身免冠同版合影；头部约占照片高度的 2/3',
+      source: '民政部《婚姻登记工作规范》及各地婚姻登记证件照规范',
+      points: [
+        '3 张 2 寸双方近期半身免冠同版合影证件照（横版 53 × 35 mm）',
+        '近 6 个月内拍摄，正面像，头脸不歪斜，头发不遮挡五官',
+        '背景为单一红色；头部约占照片的 2/3',
+        '不穿露肩或吊带上衣；不戴有色眼镜、头饰、帽子',
+        '不使用婚纱照、剧照、艺术照、合成照；3 张须为同一底版'
+      ],
+      guide: { mode: 'couple', headBottomRatio: 0.76 },
+      sil: { kind: 'couple', headTop: 30, headBottom: 270, halfW: 60 },
+      preset: { size: [626, 413], bg: '#ff0000', quality: 90, dpi: 300 }
+    },
+    divorce: {
+      key: 'divorce', name: '离婚证（离婚登记单人照）', tab: '离婚证',
+      w: 413, h: 626, mmW: 35, mmH: 53, dpi: 300,
+      bg: '#ff0000', bgLabel: '红底', bgGroups: ['red', 'blue', 'lightblue'],
+      bgNote: '单一底色：多数婚姻登记机关要求红色，部分地区允许蓝色，以当地为准',
+      format: 'JPEG（纸质照片按 35 × 53 mm 冲印；300 dpi 约 413 × 626 px）',
+      fileText: '官方未限制电子文件大小；现场双方各提交纸质 2 寸单人照 2 张',
+      fileMin: 0, fileMax: 0,
+      headText: '单人近期半身免冠同版证件照；头部约占照片高度的 2/3',
+      source: '民政部《婚姻登记工作规范》及各地婚姻登记证件照规范',
+      points: [
+        '本人 2 寸单人近期半身免冠同版证件照（竖版 35 × 53 mm），双方各 2 张',
+        '近 6 个月内拍摄，正面像，五官清晰，头发不遮挡眉眼',
+        '单一底色：多数地方要求红色，部分地区允许蓝色，建议先向当地登记处确认',
+        '头部约占照片的 2/3，不穿露肩或吊带上衣，不戴头饰、有色眼镜',
+        '不使用婚纱照、艺术照、合成照，照片须为同一底版'
+      ],
+      guide: { mode: 'single', headBottomRatio: 0.76 },
+      sil: { kind: 'single', headTop: 60, headBottom: 470, halfW: 118 },
+      preset: { size: [413, 626], bg: '#ff0000', quality: 90, dpi: 300 }
+    }
+  };
+  var DOC_LIST = [DOCS.idcard, DOCS.passport, DOCS.hkmo, DOCS.tw, DOCS.marriage, DOCS.divorce];
+
+  function escHtml(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function textWidthPx(text, fs) {
+    var w = 0;
+    for (var i = 0; i < text.length; i++) w += text.charCodeAt(i) > 255 ? fs : fs * 0.58;
+    return w;
+  }
+  function rgbHex(r, g, b) {
+    function h2(v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }
+    return '#' + h2(r) + h2(g) + h2(b);
+  }
+  function classifyColor(r, g, b) {
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), lum = (r + g + b) / 3;
+    var hex = rgbHex(r, g, b).toUpperCase();
+    if (min >= 228 && max - min <= 18) return { group: 'white', name: '白色', hex: hex };
+    if (max - min <= 14) return { group: lum > 200 ? 'lightgray' : 'other', name: lum > 200 ? '浅灰色' : '灰色', hex: hex };
+    var sat = (max - min) / max, hue;
+    if (max === r) hue = ((g - b) / (max - min)) * 60;
+    else if (max === g) hue = (2 + (b - r) / (max - min)) * 60;
+    else hue = (4 + (r - g) / (max - min)) * 60;
+    if (hue < 0) hue += 360;
+    if ((hue <= 18 || hue >= 340) && sat > 0.45) return { group: 'red', name: '红色', hex: hex };
+    if (hue >= 190 && hue <= 250 && sat > 0.22) return { group: lum > 195 ? 'lightblue' : 'blue', name: lum > 195 ? '淡蓝色' : '蓝色', hex: hex };
+    return { group: 'other', name: '其他颜色', hex: hex };
+  }
+  function sampleTopCorners(img) {
+    var c = IT.makeCanvas(96, 96), ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, 96, 96);
+    var d = ctx.getImageData(0, 0, 96, 96).data;
+    var r = 0, g = 0, b = 0, n = 0;
+    for (var y = 0; y < 10; y++) {
+      for (var x = 0; x < 10; x++) {
+        var i1 = (y * 96 + (95 - x)) * 4, i2 = (y * 96 + x) * 4;
+        r += d[i1] + d[i2]; g += d[i1 + 1] + d[i2 + 1]; b += d[i1 + 2] + d[i2 + 2]; n += 2;
+      }
+    }
+    return classifyColor(r / n, g / n, b / n);
+  }
+  function silhouetteSvg(doc) {
+    var W = doc.w, H = doc.h, sil = doc.sil, fill = '#B7C7C2';
+    if (sil.kind === 'couple') {
+      var ry = (sil.headBottom - sil.headTop) / 2, cy = (sil.headTop + sil.headBottom) / 2;
+      return [W * 0.34, W * 0.66].map(function (cx) {
+        return '<ellipse cx="' + cx + '" cy="' + cy + '" rx="' + sil.halfW + '" ry="' + ry + '" fill="' + fill + '"/>' +
+          '<ellipse cx="' + cx + '" cy="' + (H + H * 0.08) + '" rx="' + (W * 0.23) + '" ry="' + (H * 0.36) + '" fill="' + fill + '"/>';
+      }).join('');
+    }
+    var cx0 = W / 2, ry0 = (sil.headBottom - sil.headTop) / 2, cy0 = (sil.headTop + sil.headBottom) / 2;
+    return '<ellipse cx="' + cx0 + '" cy="' + cy0 + '" rx="' + sil.halfW + '" ry="' + ry0 + '" fill="' + fill + '"/>' +
+      '<ellipse cx="' + cx0 + '" cy="' + (H + H * 0.05) + '" rx="' + (W * 0.45) + '" ry="' + (H * 0.24) + '" fill="' + fill + '"/>';
+  }
+  function svgDimH(x1, x2, y, label, fs, color) {
+    var sw = Math.max(1.6, fs / 13);
+    return '<g stroke="' + color + '" stroke-width="' + sw + '" fill="none">' +
+      '<line x1="' + x1 + '" y1="' + y + '" x2="' + x2 + '" y2="' + y + '"/>' +
+      '<line x1="' + x1 + '" y1="' + (y - sw * 3) + '" x2="' + x1 + '" y2="' + (y + sw * 3) + '"/>' +
+      '<line x1="' + x2 + '" y1="' + (y - sw * 3) + '" x2="' + x2 + '" y2="' + (y + sw * 3) + '"/>' +
+      '</g><text x="' + ((x1 + x2) / 2) + '" y="' + (y - fs * 0.42) + '" text-anchor="middle" font-size="' + fs + '" font-weight="700" fill="' + color + '">' + escHtml(label) + '</text>';
+  }
+  function svgDimV(y1, y2, x, label, fs, color) {
+    var sw = Math.max(1.6, fs / 13), mid = (y1 + y2) / 2, tx = x + fs * 0.95;
+    return '<g stroke="' + color + '" stroke-width="' + sw + '" fill="none">' +
+      '<line x1="' + x + '" y1="' + y1 + '" x2="' + x + '" y2="' + y2 + '"/>' +
+      '<line x1="' + (x - sw * 3) + '" y1="' + y1 + '" x2="' + (x + sw * 3) + '" y2="' + y1 + '"/>' +
+      '<line x1="' + (x - sw * 3) + '" y1="' + y2 + '" x2="' + (x + sw * 3) + '" y2="' + y2 + '"/>' +
+      '</g><text x="' + tx + '" y="' + mid + '" font-size="' + fs + '" font-weight="700" fill="' + color + '" text-anchor="middle" transform="rotate(90 ' + tx + ' ' + mid + ')">' + escHtml(label) + '</text>';
+  }
+  function svgMarker(num, cx, cy, r, color) {
+    return '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + r.toFixed(1) + '" fill="#fff" stroke="' + color + '" stroke-width="' + (r * 0.16).toFixed(1) + '"/>' +
+      '<text x="' + cx.toFixed(1) + '" y="' + (cy + r * 0.38).toFixed(1) + '" text-anchor="middle" font-size="' + (r * 1.2).toFixed(1) + '" font-weight="800" fill="#7A2E14">' + num + '</text>';
+  }
+  function buildSpecSvg(doc, photoUrl, hasPhoto) {
+    var W = doc.w, H = doc.h;
+    var fs = Math.max(19, Math.round(W * 0.054));
+    var gc = String(doc.bg).toLowerCase() === '#ff0000' ? '#FFE08A' : '#C8562F';
+    var sw = Math.max(1.8, W / 220);
+    var dash = (fs * 0.42).toFixed(1) + ' ' + (fs * 0.36).toFixed(1);
+    var padT = fs * 2.1, padB = fs * 2.7, padL = fs * 0.6, padR = fs * 2.7;
+    var vb = [-padL, -padT, W + padL + padR, H + padT + padB];
+    var g = doc.guide || {}, s = [];
+    var mr = fs * 0.82;
+    s.push('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + vb.map(function (n) { return n.toFixed(1); }).join(' ') + '" class="spec-svg" role="img" aria-label="' + escHtml(doc.name) + '证件照规格比例图例">');
+    s.push('<defs><clipPath id="specClip"><rect x="0" y="0" width="' + W + '" height="' + H + '"/></clipPath></defs>');
+    s.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="' + doc.bg + '"/>');
+    s.push('<g clip-path="url(#specClip)">');
+    if (hasPhoto && photoUrl) {
+      s.push('<image href="' + photoUrl + '" x="0" y="0" width="' + W + '" height="' + H + '" preserveAspectRatio="xMidYMid slice"/>');
+    } else {
+      s.push(silhouetteSvg(doc));
+    }
+    // 参考线
+    if (g.faceW) {
+      var oL = (W - g.faceW[1]) / 2, oR = (W + g.faceW[1]) / 2, iL = (W - g.faceW[0]) / 2, iR = (W + g.faceW[0]) / 2;
+      s.push('<line x1="' + oL + '" y1="0" x2="' + oL + '" y2="' + H + '" stroke="' + gc + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      s.push('<line x1="' + oR + '" y1="0" x2="' + oR + '" y2="' + H + '" stroke="' + gc + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      s.push('<line x1="' + iL + '" y1="0" x2="' + iL + '" y2="' + H + '" stroke="' + gc + '" stroke-width="' + (sw * 0.8) + '" stroke-dasharray="' + dash + '" opacity=".45"/>');
+      s.push('<line x1="' + iR + '" y1="0" x2="' + iR + '" y2="' + H + '" stroke="' + gc + '" stroke-width="' + (sw * 0.8) + '" stroke-dasharray="' + dash + '" opacity=".45"/>');
+      s.push('<line x1="0" y1="' + g.top[0] + '" x2="' + W + '" y2="' + g.top[0] + '" stroke="' + gc + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      s.push('<line x1="0" y1="' + g.top[1] + '" x2="' + W + '" y2="' + g.top[1] + '" stroke="' + gc + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      s.push('<line x1="0" y1="' + g.eye[0] + '" x2="' + W + '" y2="' + g.eye[0] + '" stroke="' + gc + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      if (g.eye[1] !== g.eye[0]) s.push('<line x1="0" y1="' + g.eye[1] + '" x2="' + W + '" y2="' + g.eye[1] + '" stroke="' + gc + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      if (g.headLen) {
+        var c1 = g.hairTop + g.headLen[0], c2 = g.hairTop + g.headLen[1];
+        s.push('<line x1="0" y1="' + c1 + '" x2="' + W + '" y2="' + c1 + '" stroke="' + gc + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+        s.push('<line x1="0" y1="' + c2 + '" x2="' + W + '" y2="' + c2 + '" stroke="' + gc + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+      }
+    } else {
+      var yB = H * (g.headBottomRatio || 0.76);
+      s.push('<line x1="0" y1="' + yB + '" x2="' + W + '" y2="' + yB + '" stroke="' + gc + '" stroke-width="' + sw + '" stroke-dasharray="' + dash + '"/>');
+    }
+    s.push('</g>');
+    // 序号标记（放在参考线旁，避免遮挡人脸）
+    if (g.faceW) {
+      var eyeMid = (g.eye[0] + g.eye[1]) / 2;
+      s.push(svgMarker('2', W - mr - fs * 0.2, (g.top[0] + g.top[1]) / 2, mr, gc));
+      s.push(svgMarker('1', (W + g.faceW[1]) / 2 + fs * 0.1, H * 0.62, mr, gc));
+      s.push(svgMarker('3', W - mr - fs * 0.2, eyeMid, mr, gc));
+      if (g.headLen) {
+        var cm = g.hairTop + (g.headLen[0] + g.headLen[1]) / 2;
+        s.push(svgMarker('4', W - mr - fs * 0.2, cm, mr, gc));
+      }
+    } else {
+      s.push(svgMarker('1', W - mr - fs * 0.2, H * (g.headBottomRatio || 0.76), mr, gc));
+    }
+    // 尺寸标注
+    s.push(svgDimH(0, W, H + fs * 1.75, doc.mmW + ' mm · ' + W + ' px', fs * 0.78, '#394A45'));
+    s.push(svgDimV(0, H, W + fs * 0.7, doc.mmH + ' mm · ' + H + ' px', fs * 0.78, '#394A45'));
+    s.push('</svg>');
+    return s.join('');
+  }
+  function legendHtml(doc) {
+    var g = doc.guide || {}, items = [];
+    if (g.faceW) {
+      items.push('<span><b>1</b>脸部宽度 ' + g.faceW[0] + '–' + g.faceW[1] + ' px（竖虚线为左右边界，外侧为上限）</span>');
+      items.push('<span><b>2</b>' + escHtml(g.topLabel) + '（顶部两条横虚线之间）</span>');
+      items.push('<span><b>3</b>' + escHtml(g.eyeLabel) + '</span>');
+      if (g.headLen) items.push('<span><b>4</b>头部长度 ' + g.headLen[0] + '–' + g.headLen[1] + ' px（自头顶发际至下巴，不含高耸头发）</span>');
+    } else {
+      items.push('<span><b>1</b>人像（头顶至下巴）约占画面高度的 2/3，横虚线为头部下沿参考线</span>');
+      items.push('<span style="padding-left:25px">背景须为单一颜色' + (doc.key === 'marriage' ? '（红底）' : '（多数地区要求红底）') + '，无阴影、无杂物</span>');
+    }
+    return items.join('');
+  }
+
+  function buildIdGuide(p) {
+    var cur = DOCS[p.doc] || DOCS.idcard;
+    var photo = null;
+    var tabWrap = h('div', { class: 'doc-chips', role: 'tablist', 'aria-label': '选择证件类型' });
+    var figWrap = h('div', { class: 'spec-figure' });
+    var panel = h('div', { class: 'spec-panel' });
+    var report = h('div', { class: 'check-report', 'aria-live': 'polite' });
+    var checkTitle = h('h3', { class: 'check-title' }, '');
+    var chipEls = {};
+
+    DOC_LIST.forEach(function (d) {
+      var b = h('button', { type: 'button', class: 'doc-chip', role: 'tab', onclick: function () { cur = DOCS[d.key] || DOCS.idcard; render(); } }, d.tab);
+      chipEls[d.key] = b;
+      tabWrap.appendChild(b);
+    });
+
+    function analyze() {
+      if (!photo) { report.innerHTML = ''; return; }
+      var doc = cur;
+      var iw = photo.w, ih = photo.h, kb = photo.file.size / 1024;
+      var rows = [];
+      var diff = Math.abs(iw / ih - doc.w / doc.h) / (doc.w / doc.h) * 100;
+      if (diff <= 2) rows.push(['ok', '画面比例', '符合（' + iw + ' × ' + ih + '，与目标比例误差 ' + diff.toFixed(1) + '%）']);
+      else if (diff <= 6) rows.push(['warn', '画面比例', '接近（误差 ' + diff.toFixed(1) + '%），按 ' + doc.w + ' × ' + doc.h + ' 居中裁剪会裁掉少量边缘']);
+      else rows.push(['bad', '画面比例', '不符（当前 ' + iw + ' × ' + ih + '，宽高比与 ' + doc.w + ' × ' + doc.h + ' 相差 ' + diff.toFixed(0) + '%），需要先裁剪']);
+      if (iw >= doc.w && ih >= doc.h) rows.push(['ok', '像素', '满足 ' + doc.w + ' × ' + doc.h + ' px 要求，可等比缩小到规格']);
+      else if (iw >= doc.w * 0.85 && ih >= doc.h * 0.85) rows.push(['warn', '像素', '略低于 ' + doc.w + ' × ' + doc.h + ' px，放大后可能发虚']);
+      else rows.push(['bad', '像素', '低于 ' + doc.w + ' × ' + doc.h + ' px，清晰度可能不达标']);
+      if (doc.fileMin) {
+        if (kb < doc.fileMin) rows.push(['warn', '文件大小', '偏小：' + kb.toFixed(1) + ' KB，参考范围 ' + doc.fileMin + '–' + doc.fileMax + ' KB']);
+        else if (kb > doc.fileMax) rows.push(['warn', '文件大小', '偏大：' + kb.toFixed(1) + ' KB，建议压缩到 ' + doc.fileMax + ' KB 以内']);
+        else rows.push(['ok', '文件大小', kb.toFixed(1) + ' KB，在参考范围 ' + doc.fileMin + '–' + doc.fileMax + ' KB 内']);
+      } else {
+        rows.push(['ok', '文件大小', kb.toFixed(1) + ' KB（该证件现场提交纸质照片，官方未限制电子文件大小）']);
+      }
+      var bg = sampleTopCorners(photo.img);
+      var idx = doc.bgGroups.indexOf(bg.group);
+      if (idx === 0) rows.push(['ok', '背景色', '检测为' + bg.name + '（' + bg.hex + '），符合「' + doc.bgLabel + '」要求']);
+      else if (idx > 0) rows.push(['warn', '背景色', '检测为' + bg.name + '（' + bg.hex + '），部分地区 / 窗口可接受，建议优先使用' + doc.bgLabel]);
+      else rows.push(['bad', '背景色', '检测为' + bg.name + '（' + bg.hex + '），该证件要求' + doc.bgLabel + '；可到「证件照换底色」更换']);
+      var icons = { ok: '✓', warn: '!', bad: '×' };
+      report.innerHTML = '<p class="check-meta">' + escHtml(photo.file.name) + ' · ' + iw + ' × ' + ih + ' px · ' + IT.fmtBytes(photo.file.size) + '</p>' +
+        '<ul class="check-list">' + rows.map(function (r) {
+          return '<li class="' + r[0] + '"><span class="ck">' + icons[r[0]] + '</span><div><b>' + r[1] + '</b><span>' + escHtml(r[2]) + '</span></div></li>';
+        }).join('') + '</ul>' +
+        '<p class="spec-check-sub">头部大小与位置请对照图例参考线人工确认；以上结果仅供参考，最终以受理机关审核为准。</p>';
+    }
+
+    function render() {
+      DOC_LIST.forEach(function (d) {
+        chipEls[d.key].classList.toggle('is-active', d.key === cur.key);
+        chipEls[d.key].setAttribute('aria-selected', d.key === cur.key ? 'true' : 'false');
+      });
+      figWrap.innerHTML = buildSpecSvg(cur, photo ? photo.url : '', !!photo) + '<div class="spec-legend">' + legendHtml(cur) + '</div>';
+      var facts = [
+        ['照片尺寸', cur.mmW + ' × ' + cur.mmH + ' mm' + (cur.key === 'marriage' ? '（横版）' : cur.key === 'divorce' ? '（竖版）' : '')],
+        ['像素 / 分辨率', cur.w + ' × ' + cur.h + ' px · ' + cur.dpi + ' dpi'],
+        ['背景颜色', cur.bgNote],
+        ['格式 / 大小', cur.format + '；' + cur.fileText],
+        ['头像比例', cur.headText]
+      ];
+      panel.innerHTML = '<div class="spec-panel-head"><b>' + escHtml(cur.name) + '</b><span class="spec-bg-tag"><i style="background:' + cur.bg + '"></i>' + escHtml(cur.bgLabel) + '</span></div>' +
+        '<dl class="spec-facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + escHtml(f[1]) + '</dd></div>'; }).join('') + '</dl>' +
+        '<ul class="spec-points">' + cur.points.map(function (t) { return '<li>' + escHtml(t) + '</li>'; }).join('') + '</ul>' +
+        '<p class="spec-source">依据：' + escHtml(cur.source) + '。各地受理窗口执行细节可能略有差异，请以受理机关最新要求为准。</p>' +
+        '<div class="spec-actions"><a class="btn btn-primary" href="/id-photo-bg-color/?doc=' + encodeURIComponent(cur.key) + '">按此规格换底色</a>' +
+        '<a class="btn" href="/resize-image/">手动裁剪尺寸</a></div>';
+      checkTitle.textContent = '上传照片，自检是否符合「' + cur.name + '」要求';
+      analyze();
+    }
+
+    var dz = IT.dropZone({
+      multiple: false,
+      title: '把要检查的证件照拖到这里，或点击选择',
+      sub: '照片只在本机浏览器内读取，不上传服务器',
+      onFiles: function (files) {
+        var file = files[0];
+        IT.loadImage(file).then(function (img) {
+          if (photo && photo.url) URL.revokeObjectURL(photo.url);
+          photo = { file: file, img: img, url: URL.createObjectURL(file), w: img.naturalWidth || img.width, h: img.naturalHeight || img.height };
+          render();
+        }).catch(function (e) {
+          report.innerHTML = '<p class="check-meta">读取失败：' + escHtml(e.message || e) + '</p>';
+        });
+      }
+    });
+
+    app.appendChild(h('div', { class: 'tool spec-tool' },
+      tabWrap,
+      h('div', { class: 'spec-layout' }, figWrap, panel),
+      h('div', { class: 'spec-checker' },
+        checkTitle,
+        h('p', { class: 'spec-check-sub' }, '上传一张现有照片，自动检查画面比例、最低像素、文件大小和背景色，并把参考线叠在照片上；照片只在浏览器本地读取。'),
+        dz, report
+      )
+    ));
+    render();
+  }
+
+  /* ============================================================
+   * 9. 证件照换底色（bgcolor）
+   * ============================================================ */
+  var COLOR_PRESETS = [
+    ['#ffffff', '白底'], ['#438edb', '证件蓝'], ['#2e5fa3', '深蓝'], ['#ff0000', '证件红'],
+    ['#c8161d', '深红'], ['#b8d8f2', '淡蓝'], ['#e9edf0', '浅灰']
+  ];
+  var BG_PRESETS = {
+    orig: { w: 0, h: 0, dpi: 0, quality: 88, bg: '', label: '换底', note: '' },
+    idcard: { w: 358, h: 441, dpi: 350, quality: 70, bg: '#ffffff', label: '身份证', note: '居民身份证：26 × 32 mm · 358 × 441 px · 350 dpi · 纯白背景 · JPEG（品质因子约 70），文件一般 14–20 KB。不穿白色或浅色上衣，露出双耳。' },
+    travel: { w: 390, h: 567, dpi: 300, quality: 85, bg: '#ffffff', label: '出入境证件', note: '护照 / 港澳台通行证：33 × 48 mm · 390 × 567 px · 300 dpi · 均匀白色背景 · JPEG，一般 30–80 KB。不穿浅色上衣，不戴帽饰。' },
+    photo1: { w: 295, h: 413, dpi: 300, quality: 90, bg: '', label: '一寸', note: '一寸证件照：25 × 35 mm · 295 × 413 px · 300 dpi，背景色按报名系统或单位要求选择。' },
+    photo2: { w: 413, h: 579, dpi: 300, quality: 90, bg: '', label: '二寸', note: '二寸证件照：35 × 49 mm · 413 × 579 px · 300 dpi，背景色按报名系统或单位要求选择。' },
+    marriage: { w: 626, h: 413, dpi: 300, quality: 90, bg: '#ff0000', label: '结婚证', note: '结婚证：53 × 35 mm（横版）· 约 626 × 413 px · 300 dpi · 单一红底，头部约占画面 2/3；需双人合影、同底版纸质 3 张。' },
+    divorce: { w: 413, h: 626, dpi: 300, quality: 90, bg: '#ff0000', label: '离婚证', note: '离婚证：35 × 53 mm（竖版）· 约 413 × 626 px · 300 dpi · 多数地区要求红底（部分地区允许蓝底，以当地为准）；单人照纸质各 2 张。' }
+  };
+  function hexToRgb(hex) {
+    hex = String(hex || '').replace('#', '');
+    if (hex.length === 3) hex = hex.charAt(0) + hex.charAt(0) + hex.charAt(1) + hex.charAt(1) + hex.charAt(2) + hex.charAt(2);
+    var n = parseInt(hex, 16);
+    if (isNaN(n)) return { r: 255, g: 255, b: 255 };
+    return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
+  }
+  function colorPresetName(hex) {
+    var h = String(hex).toLowerCase();
+    for (var i = 0; i < COLOR_PRESETS.length; i++) if (COLOR_PRESETS[i][0] === h) return COLOR_PRESETS[i][1];
+    return '';
+  }
+  /** 给 JPEG 写入 JFIF 打印分辨率（DPI）：有 JFIF 段则改写，没有则在 SOI 后插入 */
+  function setJpegDpi(blob, dpi) {
+    return blob.arrayBuffer().then(function (buf) {
+      var b = new Uint8Array(buf);
+      if (b.length < 4 || b[0] !== 0xFF || b[1] !== 0xD8) return blob;
+      var off = 2;
+      while (off + 4 <= b.length) {
+        if (b[off] !== 0xFF) break;
+        var marker = b[off + 1];
+        if (marker === 0xDA || marker === 0xD9) break;
+        var len = (b[off + 2] << 8) | b[off + 3];
+        if (marker === 0xE0 && b[off + 4] === 0x4A && b[off + 5] === 0x46 && b[off + 6] === 0x49 && b[off + 7] === 0x46 && b[off + 8] === 0x00) {
+          b[off + 11] = 1;
+          b[off + 12] = (dpi >> 8) & 255; b[off + 13] = dpi & 255;
+          b[off + 14] = (dpi >> 8) & 255; b[off + 15] = dpi & 255;
+          return new Blob([b], { type: 'image/jpeg' });
+        }
+        if (len < 2) break;
+        off += 2 + len;
+      }
+      var jfif = [0xFF, 0xE0, 0x00, 0x10, 0x4A, 0x46, 0x49, 0x46, 0x00, 0x01, 0x01, 0x01, (dpi >> 8) & 255, dpi & 255, (dpi >> 8) & 255, dpi & 255, 0x00, 0x00];
+      var outB = new Uint8Array(b.length + jfif.length);
+      outB.set([0xFF, 0xD8], 0);
+      outB.set(jfif, 2);
+      outB.set(b.subarray(2), 2 + jfif.length);
+      return new Blob([outB], { type: 'image/jpeg' });
+    });
+  }
+
+  function buildBgColor(p) {
+    var qdoc = '';
+    try { qdoc = new URLSearchParams(location.search).get('doc') || ''; } catch (e) { qdoc = ''; }
+    var doc = DOCS[qdoc] || DOCS[p.doc] || null;
+    var initPreset = 'orig';
+    if (doc) initPreset = (doc.key === 'passport' || doc.key === 'hkmo' || doc.key === 'tw') ? 'travel' : doc.key;
+    var initInfo = BG_PRESETS[initPreset] || BG_PRESETS.orig;
+    var bgColor = doc ? doc.preset.bg : '#438edb';
+
+    var sizeSel = selectCtrl([
+      ['orig', '原始尺寸（不裁剪）'],
+      ['idcard', '居民身份证 · 358×441（350 dpi）'],
+      ['travel', '护照 / 港澳台通行证 · 390×567（300 dpi）'],
+      ['photo1', '一寸 · 295×413（300 dpi）'],
+      ['photo2', '二寸 · 413×579（300 dpi）'],
+      ['marriage', '结婚证 · 626×413 横版（300 dpi）'],
+      ['divorce', '离婚证 · 413×626 竖版（300 dpi）']
+    ], initPreset);
+    var presetNote = h('div', { class: 'preset-note' }, initInfo.note || '');
+    var customColor = h('input', { type: 'color', value: bgColor, 'aria-label': '自定义背景色' });
+    var swatchWrap = h('div', { class: 'swatch-row' });
+    var swatches = [];
+    COLOR_PRESETS.forEach(function (c) {
+      var b = h('button', { type: 'button', class: 'bg-swatch', title: c[1] + ' ' + c[0], 'aria-label': c[1] + ' ' + c[0], style: 'background:' + c[0], onclick: function () { setBg(c[0]); } });
+      swatches.push({ el: b, color: c[0] });
+      swatchWrap.appendChild(b);
+    });
+    swatchWrap.appendChild(h('label', { class: 'bg-custom' }, customColor, '自定义'));
+
+    var tolRange = rangeCtrl(10, 120, 2, 46);
+    var tolLabel = h('span', { class: 'ctl-suffix' }, '46');
+    var featherRange = rangeCtrl(0, 3, 1, 1);
+    var featherLabel = h('span', { class: 'ctl-suffix' }, '1 px');
+    var fmtSel = selectCtrl([['image/jpeg', 'JPEG（证件照推荐）'], ['image/png', 'PNG']], 'image/jpeg');
+    var qualityRange = rangeCtrl(50, 100, 1, initInfo.quality || 88);
+    var qualityLabel = h('span', { class: 'ctl-suffix' }, (initInfo.quality || 88) + '%');
+    var targetInput = numCtrl('', '不限制', '5');
+    var origCanvas = h('canvas', { class: 'bg-canvas is-pick', title: '点击背景处可重新取色' });
+    var outCanvas = h('canvas', { class: 'bg-canvas' });
+    var origMeta = h('small', null, '');
+    var outMeta = h('small', null, '');
+    var status = h('div', { class: 'status', role: 'status', 'aria-live': 'polite' });
+    var dlBtn = h('button', { type: 'button', class: 'btn btn-primary', disabled: true }, '下载换底照片');
+    var meta = h('div', { class: 'bg-meta' }, '');
+
+    var src = { img: null, file: null, w: 0, h: 0, data: null, seed: null };
+    var work = { w: 0, h: 0, fg: null, a: null };
+    var out = { blob: null, name: '', w: 0, h: 0 };
+    var workCanvas = IT.makeCanvas(1, 1);
+    var paintSeq = 0, maskTimer = null;
+
+    function syncSwatches() {
+      swatches.forEach(function (s) { s.el.classList.toggle('is-active', s.color.toLowerCase() === String(bgColor).toLowerCase()); });
+      if (/^#[0-9a-f]{6}$/i.test(bgColor)) customColor.value = bgColor;
+    }
+    function setBg(color) {
+      bgColor = color;
+      syncSwatches();
+      paint();
+    }
+    customColor.addEventListener('input', function () { bgColor = customColor.value; syncSwatches(); paint(); });
+
+    function autoSeed(data) {
+      var W = work.w, H = work.h, d = data.data;
+      function patch(x0, y0) {
+        var r = 0, g = 0, b = 0, n = 0;
+        for (var y = y0; y < y0 + 8; y++) for (var x = x0; x < x0 + 8; x++) {
+          var o = (y * W + x) * 4;
+          if (d[o + 3] < 20) continue;
+          r += d[o]; g += d[o + 1]; b += d[o + 2]; n++;
+        }
+        return n ? { r: r / n, g: g / n, b: b / n } : null;
+      }
+      var p1 = patch(0, 0), p2 = patch(W - 8, 0), p3 = patch(Math.floor((W - 8) / 2), 0);
+      var pts = [p1, p2, p3].filter(function (v) { return v; });
+      if (!pts.length) return { r: 255, g: 255, b: 255 };
+      if (pts.length === 1) return pts[0];
+      function d2(a, b) { return (a.r - b.r) * (a.r - b.r) + (a.g - b.g) * (a.g - b.g) + (a.b - b.b) * (a.b - b.b); }
+      var pairs = [[pts[0], pts[1]], [pts[0], pts[2]], [pts[1], pts[2]]];
+      pairs.sort(function (a, b) { return d2(a[0], a[1]) - d2(b[0], b[1]); });
+      var pa = pairs[0][0], pb = pairs[0][1];
+      return { r: (pa.r + pb.r) / 2, g: (pa.g + pb.g) / 2, b: (pa.b + pb.b) / 2 };
+    }
+    function blurAlpha(srcA, W, H) {
+      var outA = new Float32Array(srcA.length);
+      for (var y = 0; y < H; y++) {
+        for (var x = 0; x < W; x++) {
+          var sum = 0, cnt = 0;
+          for (var dy = -1; dy <= 1; dy++) {
+            var yy = y + dy; if (yy < 0 || yy >= H) continue;
+            for (var dx = -1; dx <= 1; dx++) {
+              var xx = x + dx; if (xx < 0 || xx >= W) continue;
+              sum += srcA[yy * W + xx]; cnt++;
+            }
+          }
+          outA[y * W + x] = sum / cnt;
+        }
+      }
+      return outA;
+    }
+    function computeMask() {
+      if (!src.data) return;
+      var W = work.w, H = work.h, n = W * H;
+      var d = src.data.data;
+      var bgc = src.seed || autoSeed(src.data);
+      src.seed = bgc;
+      var tol = parseInt(tolRange.value, 10) || 46;
+      var tol2 = tol * tol;
+      var isBg = new Uint8Array(n);
+      var queue = new Int32Array(n);
+      var qh = 0, qt = 0;
+      function match(i) {
+        var o = i * 4;
+        if (d[o + 3] < 20) return true;
+        var dr = d[o] - bgc.r, dg = d[o + 1] - bgc.g, db = d[o + 2] - bgc.b;
+        return (dr * dr + dg * dg + db * db) <= tol2;
+      }
+      function seedP(i) { if (!isBg[i] && match(i)) { isBg[i] = 1; queue[qt++] = i; } }
+      function grow(i) { if (!isBg[i] && match(i)) { isBg[i] = 1; queue[qt++] = i; } }
+      var x, y;
+      for (x = 0; x < W; x++) { seedP(x); seedP((H - 1) * W + x); }
+      for (y = 0; y < H; y++) { seedP(y * W); seedP(y * W + W - 1); }
+      while (qh < qt) {
+        var i = queue[qh++];
+        var px = i % W, py = (i / W) | 0;
+        if (px > 0) grow(i - 1);
+        if (px < W - 1) grow(i + 1);
+        if (py > 0) grow(i - W);
+        if (py < H - 1) grow(i + W);
+      }
+      var a = new Float32Array(n);
+      var fg = new Uint8ClampedArray(n * 4);
+      for (i = 0; i < n; i++) {
+        if (isBg[i]) { a[i] = 0; continue; }
+        var o = i * 4;
+        var dr = d[o] - bgc.r, dg = d[o + 1] - bgc.g, db = d[o + 2] - bgc.b;
+        var dist = Math.sqrt(dr * dr + dg * dg + db * db);
+        if (d[o + 3] < 250) dist = Math.max(dist, 60); // 半透明像素按前景处理
+        var px2 = i % W, py2 = (i / W) | 0;
+        var boundary = false;
+        for (var oy = -1; oy <= 1 && !boundary; oy++) {
+          var yy = py2 + oy; if (yy < 0 || yy >= H) continue;
+          for (var ox = -1; ox <= 1; ox++) {
+            var xx = px2 + ox; if (xx < 0 || xx >= W) continue;
+            if (isBg[yy * W + xx]) { boundary = true; break; }
+          }
+        }
+        var al = 1;
+        if (boundary) {
+          al = (dist - tol * 0.92) / Math.max(12, tol * 0.85);
+          if (al < 0.06) al = 0.06;
+          if (al > 1) al = 1;
+        }
+        a[i] = al;
+      }
+      var passes = parseInt(featherRange.value, 10) || 0;
+      for (var ps = 0; ps < passes; ps++) a = blurAlpha(a, W, H);
+      for (i = 0; i < n; i++) {
+        if (isBg[i]) a[i] = 0; // 背景区域保持完全透明（边界只向内羽化）
+        var o2 = i * 4, al2 = a[i];
+        if (al2 <= 0.02) { a[i] = 0; fg[o2] = fg[o2 + 1] = fg[o2 + 2] = 0; fg[o2 + 3] = 0; continue; }
+        var r = (d[o2] - (1 - al2) * bgc.r) / al2;
+        var g = (d[o2 + 1] - (1 - al2) * bgc.g) / al2;
+        var b = (d[o2 + 2] - (1 - al2) * bgc.b) / al2;
+        fg[o2] = Math.max(0, Math.min(255, r));
+        fg[o2 + 1] = Math.max(0, Math.min(255, g));
+        fg[o2 + 2] = Math.max(0, Math.min(255, b));
+        fg[o2 + 3] = 255;
+      }
+      work.fg = fg; work.a = a;
+    }
+    function scheduleMask() {
+      clearTimeout(maskTimer);
+      maskTimer = setTimeout(function () {
+        if (!src.data) return;
+        status.textContent = '正在识别背景…';
+        computeMask();
+        paint();
+      }, 180);
+    }
+
+    function paint() {
+      if (!src.data || !work.fg) return;
+      var b = hexToRgb(bgColor);
+      var W = work.w, H = work.h, n = W * H;
+      workCanvas.width = W; workCanvas.height = H;
+      var wctx = workCanvas.getContext('2d');
+      var imgData = wctx.createImageData(W, H);
+      var outD = imgData.data, fg = work.fg, a = work.a;
+      for (var i = 0; i < n; i++) {
+        var o = i * 4, al = a[i];
+        if (al <= 0.002) { outD[o] = b.r; outD[o + 1] = b.g; outD[o + 2] = b.b; }
+        else if (al >= 0.998) { outD[o] = fg[o]; outD[o + 1] = fg[o + 1]; outD[o + 2] = fg[o + 2]; }
+        else {
+          var ia = 1 - al;
+          outD[o] = fg[o] * al + b.r * ia;
+          outD[o + 1] = fg[o + 1] * al + b.g * ia;
+          outD[o + 2] = fg[o + 2] * al + b.b * ia;
+        }
+        outD[o + 3] = 255;
+      }
+      wctx.putImageData(imgData, 0, 0);
+
+      var info = BG_PRESETS[sizeSel.value] || BG_PRESETS.orig;
+      var ow = info.w || W, oh = info.h || H;
+      var oc = IT.makeCanvas(ow, oh);
+      var octx = oc.getContext('2d');
+      octx.imageSmoothingQuality = 'high';
+      if (info.w) {
+        var sc = Math.max(ow / W, oh / H);
+        var cw = ow / sc, ch = oh / sc;
+        octx.drawImage(workCanvas, (W - cw) / 2, (H - ch) / 2, cw, ch, 0, 0, ow, oh);
+      } else {
+        octx.drawImage(workCanvas, 0, 0);
+      }
+      outCanvas.width = ow; outCanvas.height = oh;
+      outCanvas.getContext('2d').drawImage(oc, 0, 0);
+      outMeta.textContent = ow + ' × ' + oh + ' px';
+
+      var mime = fmtSel.value === 'image/png' ? 'image/png' : 'image/jpeg';
+      var token = ++paintSeq;
+      var targetKB = parseInt(targetInput.value, 10) || 0;
+      status.textContent = '正在生成…';
+      var job;
+      if (targetKB > 0) job = IT.encodeUnderTarget(oc, mime, targetKB * 1024).then(function (r) { return r.blob; });
+      else job = IT.canvasToBlob(oc, mime, parseInt(qualityRange.value, 10) / 100);
+      job.then(function (blob) {
+        if (mime === 'image/jpeg' && info.dpi) return setJpegDpi(blob, info.dpi);
+        return blob;
+      }).then(function (blob) {
+        if (token !== paintSeq) return;
+        out.blob = blob; out.w = ow; out.h = oh;
+        var cname = colorPresetName(bgColor) || bgColor.replace('#', '').toUpperCase();
+        var ext = mime === 'image/png' ? 'png' : 'jpg';
+        out.name = IT.baseName(src.file.name) + '-' + (info.label || '换底') + '-' + cname + '-' + ow + 'x' + oh + '.' + ext;
+        dlBtn.disabled = false;
+        status.textContent = '';
+        meta.textContent = ow + ' × ' + oh + ' px' + (info.dpi ? ' · ' + info.dpi + ' dpi' : '') + ' · ' + (mime === 'image/png' ? 'PNG' : 'JPEG') + ' · ' + IT.fmtBytes(blob.size) + ' · 背景 ' + String(bgColor).toUpperCase();
+      }).catch(function (e) {
+        if (token !== paintSeq) return;
+        status.textContent = '生成失败：' + (e && e.message || e);
+      });
+    }
+
+    function loadFile(file) {
+      status.textContent = '正在读取照片…';
+      IT.loadImage(file).then(function (img) {
+        src.img = img; src.file = file; src.w = img.naturalWidth || img.width; src.h = img.naturalHeight || img.height;
+        var scale = Math.min(1, 1400 / Math.max(src.w, src.h));
+        work.w = Math.max(1, Math.round(src.w * scale)); work.h = Math.max(1, Math.round(src.h * scale));
+        origCanvas.width = work.w; origCanvas.height = work.h;
+        var octx = origCanvas.getContext('2d');
+        octx.imageSmoothingQuality = 'high';
+        octx.drawImage(img, 0, 0, work.w, work.h);
+        src.data = octx.getImageData(0, 0, work.w, work.h);
+        src.seed = null;
+        origMeta.textContent = src.w + ' × ' + src.h + ' px';
+        status.textContent = '正在识别背景…';
+        computeMask();
+        paint();
+      }).catch(function (e) { status.textContent = '读取失败：' + (e.message || e); });
+    }
+
+    origCanvas.addEventListener('click', function (e) {
+      if (!src.data) return;
+      var r = origCanvas.getBoundingClientRect();
+      var x = Math.floor((e.clientX - r.left) / r.width * work.w);
+      var y = Math.floor((e.clientY - r.top) / r.height * work.h);
+      x = Math.max(0, Math.min(work.w - 1, x)); y = Math.max(0, Math.min(work.h - 1, y));
+      var o = (y * work.w + x) * 4, d = src.data.data;
+      src.seed = { r: d[o], g: d[o + 1], b: d[o + 2] };
+      status.textContent = '已取色 #' + rgbHex(d[o], d[o + 1], d[o + 2]).slice(1).toUpperCase() + '，正在重新识别背景…';
+      computeMask();
+      paint();
+    });
+
+    tolRange.addEventListener('input', function () { tolLabel.textContent = tolRange.value; scheduleMask(); });
+    featherRange.addEventListener('input', function () { featherLabel.textContent = featherRange.value + ' px'; scheduleMask(); });
+    qualityRange.addEventListener('input', function () { qualityLabel.textContent = qualityRange.value + '%'; paint(); });
+    fmtSel.addEventListener('change', function () { paint(); });
+    targetInput.addEventListener('input', function () { if (src.data) paint(); });
+    sizeSel.addEventListener('change', function () {
+      var info = BG_PRESETS[sizeSel.value] || BG_PRESETS.orig;
+      presetNote.textContent = info.note || '';
+      if (info.quality) { qualityRange.value = String(info.quality); qualityLabel.textContent = info.quality + '%'; }
+      if (info.bg && info.bg !== bgColor) { bgColor = info.bg; syncSwatches(); }
+      paint();
+    });
+    dlBtn.addEventListener('click', function () { if (out.blob) IT.download(out.blob, out.name); });
+
+    syncSwatches();
+    app.appendChild(h('div', { class: 'tool' },
+      IT.dropZone({ multiple: false, title: '把证件照拖到这里，或点击选择', sub: '支持 JPG / PNG / WebP，照片只在本机浏览器内处理，不上传', onFiles: function (files) { loadFile(files[0]); } }),
+      h('div', { class: 'options' },
+        h('label', { class: 'field field-wide' }, h('span', { class: 'field-label' }, '背景颜色'), swatchWrap),
+        field('输出规格', sizeSel),
+        field('颜色容差', h('span', { class: 'range-wrap' }, tolRange, tolLabel)),
+        field('边缘羽化', h('span', { class: 'range-wrap' }, featherRange, featherLabel)),
+        field('输出格式', fmtSel),
+        field('清晰度', h('span', { class: 'range-wrap' }, qualityRange, qualityLabel)),
+        field('目标大小（KB，可选）', targetInput)
+      ),
+      presetNote,
+      h('div', { class: 'bg-grid' },
+        h('div', { class: 'bg-pane' }, h('div', { class: 'bg-pane-label' }, '原图', origMeta, h('small', null, '点击背景可取色')), origCanvas),
+        h('div', { class: 'bg-pane' }, h('div', { class: 'bg-pane-label' }, '换底后', outMeta), outCanvas)
+      ),
+      status,
+      h('div', { class: 'bg-actions' }, dlBtn, meta),
+      h('div', { class: 'hint' }, '换底只替换与背景颜色接近、且与照片边缘相连的区域。若发丝或浅色衣服被误换，请调低“颜色容差”，或在左侧原图上点击背景处重新取色。选择证件规格后会按对应像素居中裁剪并写入 DPI；处理分辨率最长边 1400 px。')
+    ));
+  }
+
   /* ---------- 分发 ---------- */
   var builders = {
     compress: buildCompress, convert: buildConvert, resize: buildResize,
     watermark: buildWatermark, qrcode: buildQrcode, base64: buildBase64,
-    exif: buildExif, grid: buildGrid
+    exif: buildExif, grid: buildGrid, idguide: buildIdGuide, bgcolor: buildBgColor
   };
   try {
     (builders[tool] || function () { app.textContent = '该工具正在开发中'; })(params);
