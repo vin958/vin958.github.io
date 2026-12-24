@@ -960,8 +960,8 @@
         '<dl class="spec-facts">' + facts.map(function (f) { return '<div><dt>' + f[0] + '</dt><dd>' + escHtml(f[1]) + '</dd></div>'; }).join('') + '</dl>' +
         '<ul class="spec-points">' + cur.points.map(function (t) { return '<li>' + escHtml(t) + '</li>'; }).join('') + '</ul>' +
         '<p class="spec-source">依据：' + escHtml(cur.source) + '。各地受理窗口执行细节可能略有差异，请以受理机关最新要求为准。</p>' +
-        '<div class="spec-actions"><a class="btn btn-primary" href="/id-photo-studio/?doc=' + encodeURIComponent(cur.key) + '">用工作台制作</a>' +
-        '<a class="btn" href="/id-photo-bg-color/?doc=' + encodeURIComponent(cur.key) + '">仅换底色</a></div>';
+        '<div class="spec-actions"><a class="btn btn-primary" href="/id-photo-bg-color/?doc=' + encodeURIComponent(cur.key) + '">按此规格换底色</a>' +
+        '<a class="btn" href="/resize-image/">手动裁剪尺寸</a></div>';
       checkTitle.textContent = '上传照片，自检是否符合「' + cur.name + '」要求';
       analyze();
     }
@@ -1360,7 +1360,7 @@
       ),
       status,
       h('div', { class: 'bg-actions' }, dlBtn, meta),
-      h('div', { class: 'hint' }, '换底只替换与背景颜色接近、且与照片边缘相连的区域。若发丝或浅色衣服被误换，请调低“颜色容差”，或在左侧原图上点击背景处重新取色。选择证件规格后会按对应像素居中裁剪并写入 DPI；处理分辨率最长边 1400 px。需要按更多报名规格裁剪、轻度精修或排版冲印，可以试试 ', h('a', { href: '/id-photo-studio/' }, '证件照工作台'), '。')
+      h('div', { class: 'hint' }, '换底只替换与背景颜色接近、且与照片边缘相连的区域。若发丝或浅色衣服被误换，请调低“颜色容差”，或在左侧原图上点击背景处重新取色。选择证件规格后会按对应像素居中裁剪并写入 DPI；处理分辨率最长边 1400 px。')
     ));
   }
 
